@@ -154,10 +154,10 @@ for it at once. Two shapes recur.
 
 **The calendar.** A fixture holds a fixed date while the code compares it with
 the real today. The test passes until the gap crosses a threshold in the code,
-then fails everywhere on the same day, but at a different hour on each machine:
-the real today rolls over at local midnight, and CI's local time is UTC. Give code that reads the clock a seam: a
-`today` or `now` parameter, or a clock object, that defaults to the real clock
-and that the test sets. Patching the language's own date type is a brittle
+then fails on every machine on the same date, each at its own local midnight;
+CI runners usually keep UTC. Give code that reads the clock a seam: a `today`
+or `now` parameter, or a clock object, that defaults to the real clock and that
+the test sets. Patching the language's own date type is a brittle
 fallback. Computing the fixture date from the real today holds only when every
 other date in the fixture moves with it; one relative date beside hardcoded
 timestamps leaves a fixture that contradicts itself.
@@ -176,12 +176,11 @@ dependency before its day arrives.
 
 - **Do:** `review(prs, since="2026-11-01", today=date(2026, 11, 8))`, with the
   CLI passing `date.today()`, and a scheduled CI run of the suite 45 days
-  ahead, past the code's 30-day window. For the stopwatch, a 30-second timeout
+  ahead, past `review`'s 30-day window. For the stopwatch, a 30-second timeout
   on a graph build that takes 50 ms, or an assertion that the build visits
   each node once.
 - **Don't:** `SINCE = "2026-11-01"` in a fixture while the code compares it
-  with `date.today()`, or `assert elapsed < 0.05` on a graph build in a
-  blocking gate.
+  with `date.today()`, or `assert elapsed < 0.05` on a graph build.
 
 ### 11. A bug fix brings one regression test
 
@@ -244,9 +243,9 @@ For each test a change adds or edits, ask:
    Does it compare a fixed date with the real clock, or bound a success path
    by elapsed time? (rule 10)
 
-A test that fails one of questions 1–8 is a finding. Suggest merging it into an
-existing case, moving it down a level, or deleting it, and name the test that
-covers the behaviour. A test that fails question 9 is a finding too: suggest
-a clock seam, a timeout or a deterministic proxy, not deletion. Look hardest at the expensive
-tests: a slow test that fails a question costs more than a fast one (rules 9
-and 13).
+A test that fails one of questions 1–8 is a finding. Suggest merging it into
+an existing case, moving it down a level, or deleting it, and name the test
+that covers the behaviour. A test that fails question 9 is a finding too:
+suggest a clock seam, a timeout or a deterministic proxy, not deletion. Look
+hardest at the expensive tests: a slow test that fails a question costs more
+than a fast one (rules 9 and 13).
