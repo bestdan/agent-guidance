@@ -146,7 +146,43 @@ the test can read back, over a mock.
 - **Don't:** `time.sleep(2)` to let a background job finish, or a shell suite
   that starts a fresh interpreter for each of 200 table rows.
 
-### 10. A bug fix brings one regression test
+### 10. A test gives the same result on any day and any machine
+
+A test whose result depends on the date it runs, or on how fast the machine
+is, goes red on a day or a runner where nothing changed, and every branch pays
+for it at once. Two shapes recur.
+
+**The calendar.** A fixture holds a fixed date while the code compares it with
+the real today. The test passes until the gap crosses a threshold in the code,
+then fails on every machine on the same date, each at its own local midnight;
+CI runners usually keep UTC. Give code that reads the clock a seam: a `today`
+or `now` parameter, or a clock object, that defaults to the real clock and that
+the test sets. Patching the language's own date type is a brittle
+fallback. Computing the fixture date from the real today holds only when every
+other date in the fixture moves with it; one relative date beside hardcoded
+timestamps leaves a fixture that contradicts itself.
+
+**The stopwatch.** An assertion that a success path finishes within a tight
+wall-clock bound fails on a loaded runner, and it cannot catch a hang: it runs
+only after the operation returns. Guard a success path against a hang with a
+timeout on the operation or the test runner, set an order of magnitude or more
+above any plausible runtime, never a performance expectation. Measure
+performance in a benchmark, or assert a deterministic proxy such as an
+operation count.
+
+Running the suite with the clock shifted past the largest date threshold the
+code uses, under libfaketime or the repo's own fake clock, finds a calendar
+dependency before its day arrives.
+
+- **Do:** `review(prs, since="2026-11-01", today=date(2026, 11, 8))`, with the
+  CLI passing `date.today()`, and a scheduled CI run of the suite 45 days
+  ahead, past `review`'s 30-day window. For the stopwatch, a 30-second timeout
+  on a graph build that takes 50 ms, or an assertion that the build visits
+  each node once.
+- **Don't:** `SINCE = "2026-11-01"` in a fixture while the code compares it
+  with `date.today()`, or `assert elapsed < 0.05` on a graph build.
+
+### 11. A bug fix brings one regression test
 
 The fix adds one test that fails before the fix and passes after it. It does
 not add variations on that input that take the same path.
@@ -154,7 +190,7 @@ not add variations on that input that take the same path.
 - **Do:** one test reproducing the reported input.
 - **Don't:** five near-copies of it with the numbers nudged.
 
-### 11. A coverage gate is never a reason to write a test
+### 12. A coverage gate is never a reason to write a test
 
 A test written to move a coverage number is written without a bug in mind,
 which breaks rule 1. How a repo handles an uncovered line instead, whether by
@@ -165,7 +201,7 @@ that repo's own coverage policy.
 - **Don't:** call a function with arbitrary arguments and assert it doesn't
   raise, so the line counts as hit.
 
-### 12. Deleting a redundant test is a normal change
+### 13. Deleting a redundant test is a normal change
 
 A test that no longer earns its cost under these rules can be removed. The
 change names the test that still covers the behaviour, or says the behaviour
@@ -203,8 +239,13 @@ For each test a change adds or edits, ask:
    code's own output? (rule 7)
 8. Does it assert a result or an effect, or only the calls a mock received?
    (rule 8)
+9. Would it give the same result a month from now, or on a slower machine?
+   Does it compare a fixed date with the real clock, or bound a success path
+   by elapsed time? (rule 10)
 
-A test that fails one of these is a finding. Suggest merging it into an
-existing case, moving it down a level, or deleting it, and name the test that
-covers the behaviour. Look hardest at the expensive tests: a slow test that
-fails a question costs more than a fast one (rules 9 and 12).
+A test that fails one of questions 1–8 is a finding. Suggest merging it into
+an existing case, moving it down a level, or deleting it, and name the test
+that covers the behaviour. A test that fails question 9 is a finding too:
+suggest a clock seam, a timeout or a deterministic proxy, not deletion. Look
+hardest at the expensive tests: a slow test that fails a question costs more
+than a fast one (rules 9 and 13).
