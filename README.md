@@ -37,6 +37,7 @@ rather than as a placeholder.
 | `hooks/prose-context.sh`     | Claude Code, before a write or edit           | a tracker key in an added comment; insider prose on a markdown write                                               |
 | `hooks/copyable-command.sh`  | Claude Code, when a reply ends                | a `! <command>` too long, or too many lines, to survive a copy                                                     |
 | `hooks/list-labels.sh`       | Claude Code, when a reply ends                | a list number that names two items in one reply                                                                    |
+| `hooks/bare-refs.sh`         | Claude Code, when a reply ends                | a PR, issue or ticket reference left without a link                                                                |
 | `hooks/handoff-inline.sh`    | Claude Code, when a reply ends                | a handoff pasted into the reply as a long quote or code block                                                      |
 | `dev_docs_layout.md`         | every harness, by name                        | how a repo's `dev_docs/` is laid out: directories, naming, front matter                                            |
 | `testing.md`                 | every harness, by name                        | what makes a test worth writing, and when deleting one is the right change                                         |
