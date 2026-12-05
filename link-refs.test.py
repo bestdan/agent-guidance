@@ -143,6 +143,15 @@ check("a host that only ends in github.com does not hold #NN back",
 check("a path with an extension and a numeric anchor stays bare",
       "Read docs/guide.md#12 and [#42](%s)" % (ISSUE % ("me/here", 42)),
       shown(["Read docs/guide.md#12 and #42"]))
+check("an uppercase extension is a path too",
+      "Read docs/Guide.MD#12 and [#42](%s)" % (ISSUE % ("me/here", 42)),
+      shown(["Read docs/Guide.MD#12 and #42"]))
+check("an origin URL with a port links to that repo",
+      "[#42](%s)" % (ISSUE % ("me/port", 42)),
+      shown(["#42"], cwd=repo("ssh://git@github.com:22/me/port.git")))
+check("another repo's URL with a port holds #NN back",
+      "See https://github.com:443/me/other then #42",
+      shown(["See https://github.com:443/me/other then #42"]))
 check("a repo whose name ends in .js still links",
       "[vercel/next.js#12345](%s)" % (ISSUE % ("vercel/next.js", 12345)),
       shown(["vercel/next.js#12345"]))

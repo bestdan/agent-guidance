@@ -43,9 +43,11 @@ MIN_DIGITS = 2
 # The repo ends in a word character or a dash, and whatever follows it is not
 # part of the name: a full stop, a comma, a backtick, a quote, a bracket.
 # The host is matched whole and in any case: `GitHub.com` is GitHub, while
-# `notgithub.com` and `gist.github.com` are not a repo host.
+# `notgithub.com` and `gist.github.com` are not a repo host. A port, as in
+# `ssh://git@github.com:22/o/x`, is skipped rather than read as the owner.
 GITHUB_URL = re.compile(
-    r"(?<![\w.-])(?:www\.)?github\.com[/:]([\w.-]+/[\w.-]*?[\w-])(?:\.git)?"
+    r"(?<![\w.-])(?:www\.)?github\.com(?::\d+)?[/:]"
+    r"([\w.-]+/[\w.-]*?[\w-])(?:\.git)?"
     r"(?![\w-]|\.[\w-])",
     re.I,
 )

@@ -102,7 +102,8 @@ hook reads the reply through `hooks/stop_turn.py`
 
 `hooks/link-refs.sh` links each PR, issue or ticket reference on screen as the
 reply streams, on `MessageDisplay`. It rewrites only what is shown: the
-transcript keeps the bare text. It links `owner/repo#NN` always, a bare `#NN`
+transcript keeps the bare text. It links `owner/repo#NN` unless the repo part ends in a
+file extension such as `.md`, which makes it a path; a bare `#NN`
 to the GitHub `origin` when the message names no other repo, and a tracker
 key when `AGENT_GUIDANCE_TRACKER_URLS` gives its site. That variable is
 machine-local, because a tracker host is private and this repo is public.

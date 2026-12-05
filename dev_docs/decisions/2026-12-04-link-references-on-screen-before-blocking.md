@@ -54,6 +54,14 @@ versions are in the
   reference and nothing blocks on it.
 - Bad, because a bare all-digit hex colour is linked as an issue rather than
   blocked. Code ticks still exempt it.
+- Bad, because a repo whose name ends in a listed file extension
+  (`acmesh-official/acme.sh#12`) is read as a path: it is never linked, so
+  `bare-refs.sh` blocks until the agent links it. Such a name also does not
+  count as another repo, so a bare `#NN` beside it links to `origin`.
+- Bad, because a two-segment path with a numeric anchor and no listed
+  extension (`docs/guide#12`) is linked as a repo, where before this
+  record `bare-refs.sh` blocked on it. GitHub line anchors are `#L12`, which
+  is not matched, so the shape is rare.
 
 ## Revisit when
 
