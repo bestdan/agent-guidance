@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Tests hooks/bare-refs.sh. Run by bare-refs.test.sh.
+
+Reads the hook under test from HOOK and the repo root from ROOT, both set by
+the wrapper, and prints one ok/FAIL line per case plus a failure count.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+hook = os.environ["HOOK"]
+root = os.environ["ROOT"]
+fails = 0
+tmp = tempfile.mkdtemp(prefix="bare-refs.")
+
+
+def check(name, want, got):
+    global fails
+    if want == got:
+        print("ok   " + name)
+    else:
+        fails += 1
+        print("FAIL %s: want %r, got %r" % (name, want, got))
+
+
+def fire(payload, script=hook):
+    """Run the hook on one payload; return (exit code, parsed stdout or None)."""
+    raw = payload if isinstance(payload, str) else json.dumps(payload)
+    proc = subprocess.run(
+        ["bash", script], input=raw, capture_output=True, text=True
+    )
+    out = proc.stdout.strip()
+    return proc.returncode, (json.loads(out) if out else None)
+
+
+def verdict(text, **extra):
+    """"block" or "quiet" for a reply carried in last_assistant_message."""
+    payload = {"hook_event_name": "Stop", "stop_hook_active": False,
+               "last_assistant_message": text}
+    payload.update(extra)
+    code, body = fire(payload)
+    if code != 0:
+        return "exit%d" % code
+    if body is None:
+        return "quiet"
+    ok = body.get("decision") == "block" and body.get("reason")
+    return "block" if ok else "malformed"
+
+
+# The incident behind the hook: a reply listing what broke, every reference in
+# it bare, so the user could open none of them.
+incident = """- The Codex sync changed in #1179 and dropped portable.md.
+- The rule itself came in bestdan/agent-guidance#135.
+- The follow-up is PRE-1056.
+
+| PR | What |
+| -- | ---- |
+| #1330 | dashboard links |"""
+check("the incident reply blocks", "block", verdict(incident))
+linked = """- The Codex sync changed in [#1179](https://github.com/o/r/pull/1179).
+- The rule came in [agent-guidance #135](https://github.com/o/a/pull/135).
+- The follow-up is [PRE-1056](https://linear.app/x/issue/PRE-1056).
+
+| PR | What |
+| -- | ---- |
+| [#1330](https://github.com/o/w/pull/1330) | dashboard links |"""
+check("the incident with every reference linked is quiet", "quiet",
+      verdict(linked))
+
+# Each shape the hook claims to catch, alone, so a regex that stops matching
+# one of them fails here rather than passing on the others.
+check("a bare #NN blocks", "block", verdict("Merged #42."))
+check("a bare owner/repo#NN blocks", "block", verdict("See bestdan/x#42 first."))
+check("a bare tracker key blocks", "block", verdict("Filed ENG-9 for it."))
+check("a reference in a table cell blocks", "block", verdict("| a |\n|-|\n| #42 |"))
+check("a reference after link text on the same line blocks", "block",
+      verdict("[PR #41](https://x/41) and #42"))
+
+# What must stay quiet: each of these is a shape a careless regex matches.
+check("a reply with no reference is quiet", "quiet", verdict("Done. Tests pass."))
+check("a single-digit #N is a rank, and quiet", "quiet",
+      verdict("That is the #1 cause."))
+check("a reference-style link is quiet", "quiet",
+      verdict("See [PR #42][1].\n\n[1]: https://github.com/o/r/pull/42"))
+check("a nested bracket in link text is quiet", "quiet",
+      verdict("[PR #42 [draft]](https://github.com/o/r/pull/42)"))
+check("an autolink is quiet", "quiet",
+      verdict("<https://github.com/o/r/issues/42#issuecomment-99>"))
+check("a URL fragment is quiet", "quiet",
+      verdict("Read https://example.com/page#12 now."))
+check("a code span is quiet", "quiet", verdict("Run `gh pr view #42` now."))
+check("a fenced block is quiet", "quiet",
+      verdict("Log:\n\n```\n009bcb9 test: fix [#1514] (#1515)\n```"))
+check("a blockquote is quiet", "quiet", verdict("You wrote:\n\n> fix #42"))
+check("an HTML entity is quiet", "quiet", verdict("A &#123; entity."))
+check("a # after a word is quiet", "quiet", verdict("Written in C#10, see red#99."))
+check("a standard name is quiet", "quiet",
+      verdict("Use UTF-8, SHA-256 and ISO-8601; see RFC-2119."))
+check("a quarter is quiet", "quiet", verdict("Due Q1-2026."))
+
+# The loop guard. On the continuation a block forces, stop_hook_active is true,
+# and a reply that still has a reference it cannot link must not block again.
+check("stop_hook_active silences it", "quiet",
+      verdict(incident, stop_hook_active=True))
+
+# The transcript path, for a payload with no last_assistant_message.
+# copyable-command.test.py covers which turn it reads; this checks the wiring.
+path = os.path.join(tmp, "t.jsonl")
+with open(path, "w") as fh:
+    fh.write(json.dumps({"type": "user", "message": {"content": "go"}}) + "\n")
+    fh.write(json.dumps({"type": "assistant", "message": {
+        "content": [{"type": "text", "text": incident}]}}) + "\n")
+check("a transcript reply blocks", "block",
+      fire({"hook_event_name": "Stop", "stop_hook_active": False,
+            "transcript_path": path})[1] and "block" or "quiet")
+check("an unparsable payload is quiet", (0, None), fire("not json"))
+
+code, body = fire({"hook_event_name": "Stop", "last_assistant_message": incident})
+reason = (body or {}).get("reason", "")
+check("the block reason names each reference", True,
+      all(r in reason for r in ("#1179", "bestdan/agent-guidance#135",
+                                "PRE-1056", "#1330")))
+check("the block reason names the rule", True,
+      "make every reference I may open a link I can click" in reason)
+with open(os.path.join(root, "portable.md")) as fh:
+    check("portable.md carries the rule the reason names", True,
+          "make every reference I may open a link I can click" in fh.read())
+check("the block carries a message for the user", True,
+      bool((body or {}).get("systemMessage")))
+
+# Registration. A hook file nobody registers is a check that never runs.
+with open(os.path.join(root, "hooks", "hooks.json")) as fh:
+    registered = json.load(fh)["hooks"].get("Stop", [])
+commands = [h.get("command", "") for g in registered for h in g.get("hooks", [])]
+check("hooks.json registers it on Stop", True,
+      any(c.endswith("/hooks/bare-refs.sh") for c in commands))
+
+# A wrapper whose program is gone must still exit 0 and say nothing: a Stop
+# hook that failed closed would hold every turn in every session open.
+lone_dir = tempfile.mkdtemp(prefix="bare-refs-lone.")
+lone = os.path.join(lone_dir, "bare-refs.sh")
+shutil.copy(hook, lone)
+check("a wrapper with no program is quiet", (0, None),
+      fire({"hook_event_name": "Stop", "last_assistant_message": incident}, lone))
+shutil.rmtree(lone_dir, ignore_errors=True)
+shutil.rmtree(tmp, ignore_errors=True)
+
+print("%d failures" % fails)
+sys.exit(1 if fails else 0)

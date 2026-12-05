@@ -100,6 +100,12 @@ numbered item. It reuses the command-copy check's event and its block-once contr
 hook reads the reply through `hooks/stop_turn.py`
 (`decisions/2026-10-03-list-label-check-blocks-like-the-handoff-check.md`).
 
+`hooks/bare-refs.sh` reports a PR, issue or ticket reference the reply left
+without a link: `#NN`, `owner/repo#NN` or a tracker key, outside code, quotes
+and links. It rides the same event and block-once contract. It shares the
+tracker-key pattern with the comment check in `hooks/prose-context.sh` through
+`hooks/tracker_keys.py`, so the two cannot disagree about what a key is.
+
 `hooks/handoff-inline.sh` reports a handoff pasted into the reply instead of
 written to a file: a fenced block or blockquote of more than three lines that
 addresses an agent picking up work. It rides the same event and block-once

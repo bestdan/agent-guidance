@@ -18,6 +18,8 @@ import pathlib
 import re
 import sys
 
+from tracker_keys import KEY, NOT_TRACKERS
+
 try:
     hook = json.loads(os.environ["PAYLOAD"])
 except (ValueError, KeyError):
@@ -199,24 +201,7 @@ if ext in MARKDOWN:
 if not new:
     sys.exit(0)
 
-# Two letters minimum, and letters only. Real keys are PRE-999, ENG-9,
-# ABC-142; a one-letter prefix is `X-11` and a prefix carrying a digit is
-# `Q1-2026` far more often than either is a tracker. Jira permits a digit in a
-# project key after the first character, so this gives up a key spelled that
-# way, which is the direction that costs a missed pointer rather than a false
-# one on every quarter named in a comment.
-KEY = re.compile(r"(?<![A-Za-z0-9_-])([A-Z]{2,10})-(\d{1,6})(?![0-9])")
-
-# Prefixes that spell a standard, an algorithm or a unit rather than a tracker.
-# Snapshot, not a closed set: a prefix nobody listed produces a pointer that a
-# reader dismisses, and a tracker key sharing a name with a standard goes
-# unreported. Both are cheap; neither blocks a write.
-NOT_TRACKERS = {
-    "AES", "ANSI", "ASCII", "BCP", "CP", "CVE", "CWE", "DSA", "EC", "ECMA",
-    "EUC", "GB", "GMT", "GPT", "HTTP", "IEC", "IPV", "ISO", "KOI", "LATIN",
-    "MAC", "MD", "PCI", "PEP", "RFC", "RGB", "RSA", "SHA", "SSL", "STD", "TLS",
-    "UCS", "USB", "UTC", "UTF", "WCAG", "WIN",
-}
+# KEY and NOT_TRACKERS live in tracker_keys.py, shared with bare-refs.py.
 
 
 def comment_at(line):
