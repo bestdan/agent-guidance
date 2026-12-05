@@ -40,7 +40,12 @@ GITHUB = re.compile(r"(?<![\w&#/])((?:([\w.-]+/[\w.-]+))?#(\d{1,7}))(?![\w])")
 MIN_DIGITS = 2
 
 # A repo a reply names other than through a `owner/repo#N`: a GitHub URL.
-GITHUB_URL = re.compile(r"github\.com[/:]([\w.-]+/[\w.-]+?)(?:\.git)?(?=[/#?)\s>]|$)")
+# The repo ends in a word character or a dash, so a full stop or comma after
+# the URL is sentence punctuation, not part of the name.
+GITHUB_URL = re.compile(
+    r"github\.com[/:]([\w.-]+/[\w.-]*?[\w-])(?:\.git)?"
+    r"(?=[/#?)\s>,;:]|\.(?:\s|$)|$)"
+)
 
 # The tracker sites, as `PREFIX=URL` entries separated by commas or spaces,
 # with `{key}` where the key goes and `*` as the prefix for any key. The
@@ -105,11 +110,12 @@ def open_segments(line):
 
 def references(segment):
     """Yield (start, end, ref) for each reference in an open segment, in order.
-    A GitHub reference and a tracker key cannot overlap: one starts with `#`
-    or holds a `/`, the other is letters, a dash and digits."""
+    A tracker key can sit inside a GitHub reference, as in `owner/ABC-12#34`;
+    the GitHub reference wins, and the key inside it is not a reference."""
     found = [(m.start(1), m.end(1), m.group(1)) for m in GITHUB.finditer(segment)
              if len(m.group(3)) >= MIN_DIGITS]
-    found += [(m.start(), m.end(), key) for m, key in tracker_keys(segment)]
+    found += [(m.start(), m.end(), key) for m, key in tracker_keys(segment)
+              if not any(s < m.end() and m.start() < e for s, e, _ in found)]
     return sorted(found)
 
 

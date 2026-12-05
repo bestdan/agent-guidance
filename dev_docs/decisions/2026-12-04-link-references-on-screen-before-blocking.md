@@ -24,13 +24,21 @@ confirmed that T3 Code shows the replacement in a thread.
 
 Register `hooks/link-refs.sh` on `MessageDisplay`. It links what it can
 resolve without a guess: `owner/repo#NN`; a bare `#NN` to the GitHub `origin`
-of the session's cwd, when the turn so far names no other repo; and a tracker
+of the session's cwd, when the message names no other repo; and a tracker
 key whose prefix `AGENT_GUIDANCE_TRACKER_URLS` maps to a URL. The tracker map
 comes from the environment because a tracker host is private and this repo is
 public.
 
 `hooks/bare-refs.sh` now blocks only on the references `link-refs.sh` could not
-link. Both decide through `hooks/ref_links.py`.
+link. Both decide through `hooks/ref_links.py`, and both judge one message:
+`bare-refs.sh` reads `last_assistant_message`, the turn's final message, so
+`link-refs.sh` keeps its "another repo was named" state per message, not per
+turn. Judged per turn, a repo named in an earlier message would leave a final
+`#NN` bare on screen while `bare-refs.sh` resolved it and stayed quiet.
+
+`MessageDisplay` arrived in Claude Code 2.1.152. Since 2.1.101 an unrecognised
+hook event no longer voids the settings that name it, so an older CLI skips
+this hook and keeps the plugin's others.
 
 ## Consequences
 

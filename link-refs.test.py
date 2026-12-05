@@ -118,6 +118,42 @@ for name, text in [
 ]:
     check(name + " is unchanged", text, shown([text]))
 
+# A URL at the end of a sentence: the punctuation is not part of the repo.
+check("a full stop after the origin URL does not hold #NN back",
+      "See https://github.com/me/here. Then [#42](%s)" % (ISSUE % ("me/here", 42)),
+      shown(["See https://github.com/me/here. Then #42"]))
+check("a comma after another repo's URL holds #NN back",
+      "See https://github.com/o/x, then #42",
+      shown(["See https://github.com/o/x, then #42"]))
+check("a tracker-shaped repo name links once, as the GitHub reference",
+      "see [owner/PRE-12#34](%s) now" % (ISSUE % ("owner/PRE-12", 34)),
+      shown(["see owner/PRE-12#34 now"]))
+
+
+def turn(messages, session=None, cwd=GH):
+    """The text shown for each message of one turn, each message one batch."""
+    session = session or str(uuid.uuid4())
+    turn_id, out = str(uuid.uuid4()), []
+    for text in messages:
+        _, body = fire({"hook_event_name": "MessageDisplay", "cwd": cwd,
+                        "session_id": session, "turn_id": turn_id,
+                        "message_id": str(uuid.uuid4()), "index": 0,
+                        "final": True, "delta": text})
+        out.append(((body or {}).get("hookSpecificOutput") or {})
+                   .get("displayContent", text))
+    return out
+
+
+# The "another repo" state is per message, the span bare-refs.sh judges: a
+# repo named in an earlier message, or an earlier turn, holds nothing back.
+linked42 = "[#42](%s)" % (ISSUE % ("me/here", 42))
+check("a repo named in an earlier message of the turn does not hold #NN back",
+      linked42, turn(["See o/x#17.", "#42"])[1])
+session = str(uuid.uuid4())
+turn(["See o/x#17 and #42."], session=session)
+check("a repo named in an earlier turn does not hold #NN back",
+      [linked42], turn(["#42"], session=session))
+
 # A fenced block opened in one batch and closed in a later one: the state file
 # carries it, so the reference inside is left alone and the one after links.
 check("a fence across batches is respected",

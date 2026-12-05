@@ -103,15 +103,17 @@ hook reads the reply through `hooks/stop_turn.py`
 `hooks/link-refs.sh` links each PR, issue or ticket reference on screen as the
 reply streams, on `MessageDisplay`. It rewrites only what is shown: the
 transcript keeps the bare text. It links `owner/repo#NN` always, a bare `#NN`
-to the GitHub `origin` when the turn so far names no other repo, and a tracker
+to the GitHub `origin` when the message names no other repo, and a tracker
 key when `AGENT_GUIDANCE_TRACKER_URLS` gives its site. That variable is
 machine-local, because a tracker host is private and this repo is public.
 
 `hooks/bare-refs.sh` reports a PR, issue or ticket reference the reply left
 without a link, outside code, quotes and links, that `hooks/link-refs.sh` could
 not link. It rides the same event and block-once contract. Both resolve a
-reference through `hooks/ref_links.py`, so a reference is either linked on
-screen or blocked on, never both and never neither. It shares the tracker-key
+reference through `hooks/ref_links.py` and judge the same span, the turn's last
+message, so a reference left bare on screen is always blocked on. One linked
+before a later batch named another repo is blocked on too, since that link may
+point at the wrong repo. It shares the tracker-key
 pattern with the comment check in `hooks/prose-context.sh` through
 `hooks/tracker_keys.py`, so the two cannot disagree about what a key is.
 

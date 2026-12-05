@@ -17,8 +17,9 @@ from ref_links import (Scanner, named_repos, open_segments, origin_repo,
                        references, tracker_sites, url_for)
 
 # One small file per session, overwritten as the session goes. It carries what
-# a batch cannot see on its own: whether an earlier batch opened a fenced
-# block, and whether the turn so far named a repo other than origin.
+# a batch cannot see on its own: whether an earlier batch of the same message
+# opened a fenced block, or named a repo other than origin. Both are kept per
+# message, because bare-refs.py judges one message, the turn's last.
 STATE_DIR = os.path.join(tempfile.gettempdir(), "agent-guidance-link-refs")
 
 
@@ -31,7 +32,7 @@ def load_state(path, turn):
     except (OSError, ValueError):
         pass
     return {"turn": turn, "origin": None, "origin_known": False,
-            "foreign": False, "messages": {}}
+            "messages": {}}
 
 
 def save_state(path, state):
@@ -95,21 +96,20 @@ def main():
         state["origin"] = origin_repo(hook.get("cwd"))
         state["origin_known"] = True
     origin = state["origin"]
-    # The whole batch is read before any of it is linked, so a repo named
-    # later in the same batch still holds back a bare `#N` above it.
-    if named_repos(delta) - {origin}:
-        state["foreign"] = True
-    foreign = state["foreign"]
     sites = tracker_sites()
 
     message = str(hook.get("message_id", ""))
-    scanner = Scanner(**state["messages"].get(message, {}))
+    saved = state["messages"].get(message, {})
+    # The whole batch is read before any of it is linked, so a repo named
+    # later in the same batch still holds back a bare `#N` above it.
+    foreign = bool(saved.get("foreign")) or bool(named_repos(delta) - {origin})
+    scanner = Scanner(saved.get("in_fence", False), saved.get("opener", ""))
     shown = rewrite(delta, scanner,
                     lambda ref: url_for(ref, origin, foreign, sites))
     if hook.get("final"):
         state["messages"].pop(message, None)
     else:
-        state["messages"][message] = scanner.state()
+        state["messages"][message] = dict(scanner.state(), foreign=foreign)
     save_state(path, state)
 
     if shown != delta:

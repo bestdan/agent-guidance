@@ -41,9 +41,10 @@ def main():
         return
     text = turn_text(hook)
     # link-refs.sh links on screen each reference this can resolve, so only
-    # the rest is left for a re-issue. It decides the same way from the same
-    # module, but per display batch; this sees the whole turn, so a repo named
-    # late makes it block where the screen already linked, never the reverse.
+    # the rest is left for a re-issue. Both judge one message, the turn's last,
+    # through the same module. link-refs.sh decides batch by batch, so a repo
+    # named late in the message makes this block where the screen already
+    # linked; a reference left bare on screen is always blocked on here.
     origin = origin_repo(hook.get("cwd"))
     foreign = bool(named_repos(text) - {origin})
     sites = tracker_sites()

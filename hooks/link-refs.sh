@@ -5,7 +5,7 @@
 #
 # What it links, in link-refs.py beside this file, through ref_links.py, which
 # bare-refs.sh shares: `owner/repo#NN` always; a bare `#NN` to the repo of the
-# session's `origin` remote, when that is on GitHub and the turn so far names
+# session's `origin` remote, when that is on GitHub and the message names
 # no other repo; and a tracker key such as `ABC-142`, when
 # AGENT_GUIDANCE_TRACKER_URLS names a URL for its prefix. That variable is
 # machine-local configuration, `PREFIX=URL` entries with `{key}` in the URL,
@@ -17,11 +17,13 @@
 # the agent write the whole reply again. This runs while the reply streams and
 # replaces the text shown, so the reference reaches the reader linked the
 # first time. The change is display-only: the transcript, and what the agent
-# reads back, keep the bare text. bare-refs.sh still blocks on a reference this
-# cannot link, and resolves the same way, so the two do not both act on one.
+# reads back, keep the bare text. bare-refs.sh resolves the same way and blocks
+# on every reference this left bare. It can also block on one this linked, when
+# a repo named later in the message makes that link possibly the wrong repo.
 #
-# A batch is whole lines, but a fenced block or a named repo can come in an
-# earlier batch, so link-refs.py keeps that per session in a small state file.
+# A batch is whole lines, except the last batch of a message, which may end
+# mid-line. A fenced block or a named repo can come in an earlier batch, so
+# link-refs.py keeps both per message in a small per-session state file.
 #
 # Exit 0 on every path, and say nothing when anything fails: Claude Code then
 # shows the original text.
