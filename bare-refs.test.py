@@ -107,6 +107,8 @@ check("the block reason names code ticks as the way out", True,
       "code ticks" in (body or {}).get("reason", ""))
 check("a standard name is quiet", "quiet",
       verdict("Use UTF-8, SHA-256 and ISO-8601; see RFC-2119."))
+check("a standard name that reaches replies is quiet", "quiet",
+      verdict("Encode MPEG-4 with IEEE-754 floats on DDR-5."))
 check("a quarter is quiet", "quiet", verdict("Due Q1-2026."))
 
 # The loop guard. On the continuation a block forces, stop_hook_active is true,
@@ -121,9 +123,11 @@ with open(path, "w") as fh:
     fh.write(json.dumps({"type": "user", "message": {"content": "go"}}) + "\n")
     fh.write(json.dumps({"type": "assistant", "message": {
         "content": [{"type": "text", "text": incident}]}}) + "\n")
-check("a transcript reply blocks", "block",
-      fire({"hook_event_name": "Stop", "stop_hook_active": False,
-            "transcript_path": path})[1] and "block" or "quiet")
+_, body = fire({"hook_event_name": "Stop", "stop_hook_active": False,
+                "transcript_path": path})
+check("a transcript reply blocks", "block", (body or {}).get("decision"))
+check("a transcript block carries a reason", True,
+      bool((body or {}).get("reason")))
 check("an unparsable payload is quiet", (0, None), fire("not json"))
 
 code, body = fire({"hook_event_name": "Stop", "last_assistant_message": incident})

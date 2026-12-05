@@ -16,12 +16,15 @@ KEY = re.compile(r"(?<![A-Za-z0-9_-])([A-Z]{2,10})-(\d{1,6})(?![0-9])")
 # Prefixes that spell a standard, an algorithm or a unit rather than a tracker.
 # Snapshot, not a closed set: a prefix nobody listed produces a pointer that a
 # reader dismisses, and a tracker key sharing a name with a standard goes
-# unreported. Both are cheap.
+# unreported. A missing prefix costs a dismissed pointer in prose-context.py
+# but one forced re-issue of the reply in bare-refs.py, so add one when a
+# reply trips on it.
 NOT_TRACKERS = {
-    "AES", "ANSI", "ASCII", "BCP", "CP", "CVE", "CWE", "DSA", "EC", "ECMA",
-    "EUC", "GB", "GMT", "GPT", "HTTP", "IEC", "IPV", "ISO", "KOI", "LATIN",
-    "MAC", "MD", "PCI", "PEP", "RFC", "RGB", "RSA", "SHA", "SSL", "STD", "TLS",
-    "UCS", "USB", "UTC", "UTF", "WCAG", "WIN",
+    "AES", "ANSI", "ASCII", "BCP", "COVID", "CP", "CVE", "CWE", "DDR", "DSA",
+    "EC", "ECMA", "EUC", "GB", "GMT", "GPT", "HTTP", "IEC", "IEEE", "IPV",
+    "ISO", "KOI", "LATIN", "MAC", "MD", "MPEG", "PCI", "PEP", "RFC", "RGB",
+    "RSA", "SHA", "SSL", "STD", "TLS", "UCS", "USB", "UTC", "UTF", "WCAG",
+    "WIN",
 }
 
 

@@ -9,7 +9,11 @@
 # tables and lists included. It skips what is already a link or is not prose to
 # open: markdown links, URLs, code spans, fenced blocks, blockquotes. So
 # anything that only looks like a reference, a hex colour such as #123456
-# included, is exempt once it is written in code ticks.
+# included, is exempt once it is written in code ticks. The same goes for the
+# shapes it still reads as prose and blocks on: a two-segment path with a
+# numeric anchor (`docs/a.md#12` reads as `owner/repo#12`), an indented code
+# block, a lazy blockquote continuation line with no `>`, a code span wrapped
+# across a line break, and a shortcut reference link `[#42]`.
 #
 # What it does not catch: a reference spelled out in words, "PR 543" or "issue
 # 12", which reads the same as any other number; a single-digit `#5`, which is

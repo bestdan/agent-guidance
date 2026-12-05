@@ -106,11 +106,12 @@ def main():
         "GitHub URL from the repo's `origin` remote and a tracker URL from "
         "the site the machine-local guidance names; never guess a host. Say "
         "that the earlier version is replaced. If a reference has no URL you "
-        "can get, leave it bare and say so in one line rather than "
-        "re-issuing. If a match is not a reference at all, a hex colour such "
-        "as #123456 or a code identifier, put it in code ticks: code spans "
-        "are skipped, so say so in one line rather than re-issuing. The rule is the `make every reference I may open a link "
-        "I can click` bullet in portable.md."
+        "can get, leave it bare and say so in one line. If a match is not a "
+        "reference at all, a hex colour such as #123456 or a code "
+        "identifier, say so in one line instead of re-issuing, and write such "
+        "values in code ticks from now on: code spans are skipped. The rule "
+        "is the `make every reference I may open a link I can click` bullet "
+        "in portable.md."
     )
     json.dump({
         "decision": "block",
