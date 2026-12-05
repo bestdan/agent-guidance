@@ -42,9 +42,21 @@ MIN_DIGITS = 2
 # A repo a reply names other than through a `owner/repo#N`: a GitHub URL.
 # The repo ends in a word character or a dash, and whatever follows it is not
 # part of the name: a full stop, a comma, a backtick, a quote, a bracket.
+# The host is matched whole and in any case: `GitHub.com` is GitHub, while
+# `notgithub.com` and `gist.github.com` are not a repo host.
 GITHUB_URL = re.compile(
-    r"github\.com[/:]([\w.-]+/[\w.-]*?[\w-])(?:\.git)?(?![\w-]|\.[\w-])"
+    r"(?<![\w.-])(?:www\.)?github\.com[/:]([\w.-]+/[\w.-]*?[\w-])(?:\.git)?"
+    r"(?![\w-]|\.[\w-])",
+    re.I,
 )
+
+# File extensions that end a path far more often than a repo name, so that
+# `docs/guide.md#12`, a path with a numeric anchor, is not read as a repo.
+# A short list on purpose: repos such as `vercel/next.js` end in `.js`.
+PATH_EXTENSIONS = {
+    "css", "go", "html", "json", "md", "py", "rb", "rs", "sh", "toml", "txt",
+    "yaml", "yml",
+}
 
 # The tracker sites, as `PREFIX=URL` entries separated by commas or spaces,
 # with `{key}` where the key goes and `*` as the prefix for any key. The
@@ -122,6 +134,12 @@ def references(segment):
     return sorted(found)
 
 
+def is_path(repo):
+    """Whether `owner/repo` is more likely a file path with an extension."""
+    _, dot, ext = repo.rpartition(".")
+    return bool(dot) and ext.lower() in PATH_EXTENSIONS
+
+
 def origin_repo(cwd):
     """`owner/repo` of cwd's `origin` remote when it is on GitHub, else None."""
     if not cwd:
@@ -141,7 +159,8 @@ def named_repos(text):
     """Every `owner/repo` text names, through a reference or a GitHub URL,
     code and quotes included: a repo named anywhere makes a bare `#N` in the
     same reply ambiguous."""
-    repos = {m.group(2) for m in GITHUB.finditer(text) if m.group(2)}
+    repos = {m.group(2) for m in GITHUB.finditer(text)
+             if m.group(2) and not is_path(m.group(2))}
     repos |= {m.group(1) for m in GITHUB_URL.finditer(text)}
     return repos
 
@@ -171,6 +190,8 @@ def url_for(ref, origin, foreign, sites):
     GitHub sends /issues/N on to /pull/N for a PR, so one URL serves both."""
     repo, hashed, number = ref.rpartition("#")
     if hashed:
+        if repo and is_path(repo):
+            return None
         repo = repo or (origin if not foreign else None)
         if not repo:
             return None

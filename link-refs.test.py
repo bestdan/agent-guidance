@@ -132,6 +132,20 @@ for name, text in [
     ("in quotes", 'Per "https://github.com/o/x" then #42'),
 ]:
     check("another repo's URL %s holds #NN back" % name, text, shown([text]))
+check("another repo's URL with a capitalised host holds #NN back",
+      "See GitHub.com/o/x then #42", shown(["See GitHub.com/o/x then #42"]))
+check("another repo's www URL holds #NN back",
+      "See https://www.github.com/o/x then #42",
+      shown(["See https://www.github.com/o/x then #42"]))
+check("a host that only ends in github.com does not hold #NN back",
+      "See notgithub.com/o/x then %s" % "[#42](%s)" % (ISSUE % ("me/here", 42)),
+      shown(["See notgithub.com/o/x then #42"]))
+check("a path with an extension and a numeric anchor stays bare",
+      "Read docs/guide.md#12 and [#42](%s)" % (ISSUE % ("me/here", 42)),
+      shown(["Read docs/guide.md#12 and #42"]))
+check("a repo whose name ends in .js still links",
+      "[vercel/next.js#12345](%s)" % (ISSUE % ("vercel/next.js", 12345)),
+      shown(["vercel/next.js#12345"]))
 check("a one-digit reference on a tracker-shaped repo links nothing",
       "see owner/PRE-12#3 now", shown(["see owner/PRE-12#3 now"]))
 check("the origin repo named in other casing does not hold #NN back",

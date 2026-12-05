@@ -37,8 +37,10 @@ turn. Judged per turn, a repo named in an earlier message would leave a final
 `#NN` bare on screen while `bare-refs.sh` resolved it and stayed quiet.
 
 `MessageDisplay` arrived in Claude Code 2.1.152. Since 2.1.101 an unrecognised
-hook event no longer voids the settings that name it, so an older CLI skips
-this hook and keeps the plugin's others. Both are in the
+hook event name in `settings.json` no longer makes Claude Code ignore the whole
+file. The changelog says nothing about a plugin's `hooks/hooks.json`, so
+whether an older CLI keeps this plugin's other hooks is unverified. Both
+versions are in the
 [Claude Code changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md).
 
 ## Consequences

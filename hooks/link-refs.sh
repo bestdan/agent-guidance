@@ -4,7 +4,8 @@
 # reference I may open a link I can click."
 #
 # What it links, in link-refs.py beside this file, through ref_links.py, which
-# bare-refs.sh shares: `owner/repo#NN` always; a bare `#NN` to the repo of the
+# bare-refs.sh shares: `owner/repo#NN`, unless the repo part ends in a file
+# extension such as `.md`, which makes it a path; a bare `#NN` to the repo of the
 # session's `origin` remote, when that is on GitHub and the message names
 # no other repo; and a tracker key such as `ABC-142`, when
 # AGENT_GUIDANCE_TRACKER_URLS names a URL for its prefix. That variable is
