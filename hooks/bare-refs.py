@@ -31,7 +31,8 @@ LINK_DEF = re.compile(r"^\s*\[[^\]]+\]:\s*\S+")
 
 # `#543` or `owner/repo#543`. The lookbehind keeps out `&#123;`, a `C#10`, and
 # an anchor inside a path. A bare hex colour, `#123456`, still matches: big
-# repos have issues that high, and a colour in a reply belongs in a code span.
+# repos have issues that high. The way out is code ticks, which every code
+# span gets: a colour written as `#123456` is skipped.
 GITHUB = re.compile(
     r"(?<![\w&#/])((?:[\w.-]+/[\w.-]+)?#\d{1,7})(?![\w])"
 )
@@ -106,7 +107,9 @@ def main():
         "the site the machine-local guidance names; never guess a host. Say "
         "that the earlier version is replaced. If a reference has no URL you "
         "can get, leave it bare and say so in one line rather than "
-        "re-issuing. The rule is the `make every reference I may open a link "
+        "re-issuing. If a match is not a reference at all, a hex colour such "
+        "as #123456 or a code identifier, put it in code ticks: code spans "
+        "are skipped, so say so in one line rather than re-issuing. The rule is the `make every reference I may open a link "
         "I can click` bullet in portable.md."
     )
     json.dump({

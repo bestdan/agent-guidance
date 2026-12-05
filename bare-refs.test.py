@@ -98,6 +98,13 @@ check("a fenced block is quiet", "quiet",
 check("a blockquote is quiet", "quiet", verdict("You wrote:\n\n> fix #42"))
 check("an HTML entity is quiet", "quiet", verdict("A &#123; entity."))
 check("a # after a word is quiet", "quiet", verdict("Written in C#10, see red#99."))
+# A bare colour blocks, since it is indistinguishable from a six-digit issue;
+# code ticks are the documented way to write one.
+check("a bare hex colour blocks", "block", verdict("Set it to #123456."))
+check("a hex colour in code ticks is quiet", "quiet", verdict("Set it to `#123456`."))
+code, body = fire({"hook_event_name": "Stop", "last_assistant_message": "#123456"})
+check("the block reason names code ticks as the way out", True,
+      "code ticks" in (body or {}).get("reason", ""))
 check("a standard name is quiet", "quiet",
       verdict("Use UTF-8, SHA-256 and ISO-8601; see RFC-2119."))
 check("a quarter is quiet", "quiet", verdict("Due Q1-2026."))

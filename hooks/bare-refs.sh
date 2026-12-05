@@ -7,7 +7,9 @@
 # `owner/repo#543` with two digits or more, and a tracker key such as `ABC-142`
 # (tracker_keys.py decides what counts as one), anywhere in the reply's prose,
 # tables and lists included. It skips what is already a link or is not prose to
-# open: markdown links, URLs, code spans, fenced blocks, blockquotes.
+# open: markdown links, URLs, code spans, fenced blocks, blockquotes. So
+# anything that only looks like a reference, a hex colour such as #123456
+# included, is exempt once it is written in code ticks.
 #
 # What it does not catch: a reference spelled out in words, "PR 543" or "issue
 # 12", which reads the same as any other number; a single-digit `#5`, which is
