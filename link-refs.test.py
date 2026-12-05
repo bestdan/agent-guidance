@@ -125,6 +125,18 @@ check("a full stop after the origin URL does not hold #NN back",
 check("a comma after another repo's URL holds #NN back",
       "See https://github.com/o/x, then #42",
       shown(["See https://github.com/o/x, then #42"]))
+for name, text in [
+    ("in code ticks", "Run `git clone https://github.com/o/x` then #42"),
+    ("in bold", "See **github.com/o/x** then #42"),
+    ("in parentheses after a full stop", "(see https://github.com/o/x.) then #42"),
+    ("in quotes", 'Per "https://github.com/o/x" then #42'),
+]:
+    check("another repo's URL %s holds #NN back" % name, text, shown([text]))
+check("a one-digit reference on a tracker-shaped repo links nothing",
+      "see owner/PRE-12#3 now", shown(["see owner/PRE-12#3 now"]))
+check("the origin repo named in other casing does not hold #NN back",
+      "[ME/Here#15](%s) and [#42](%s)" % (ISSUE % ("ME/Here", 15), ISSUE % ("me/here", 42)),
+      shown(["ME/Here#15 and #42"]))
 check("a tracker-shaped repo name links once, as the GitHub reference",
       "see [owner/PRE-12#34](%s) now" % (ISSUE % ("owner/PRE-12", 34)),
       shown(["see owner/PRE-12#34 now"]))

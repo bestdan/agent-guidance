@@ -99,6 +99,10 @@ check("owner/repo#NN is linked on screen, and quiet", "quiet",
 check("a bare #NN in a GitHub repo is quiet", "quiet", verdict("Merged #42.", cwd=gh))
 check("a bare #NN blocks when the reply names another repo", "block",
       verdict("Merged #42, after o/x#17.", cwd=gh))
+check("a bare #NN blocks when another repo's URL is in code ticks", "block",
+      verdict("Cloned `https://github.com/o/x`; merged #42.", cwd=gh))
+check("the origin repo in other casing does not make #NN block", "quiet",
+      verdict("See ME/Here#15 and #42.", cwd=gh))
 check("a configured tracker key is quiet", "quiet",
       verdict("Filed PRE-9.", env=trackers))
 check("an unconfigured tracker key still blocks", "block",

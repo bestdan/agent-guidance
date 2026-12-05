@@ -111,7 +111,8 @@ machine-local, because a tracker host is private and this repo is public.
 without a link, outside code, quotes and links, that `hooks/link-refs.sh` could
 not link. It rides the same event and block-once contract. Both resolve a
 reference through `hooks/ref_links.py` and judge the same span, the turn's last
-message, so a reference left bare on screen is always blocked on. One linked
+message, so a reference left bare on screen in that message is always blocked
+on; earlier messages are not checked. One linked
 before a later batch named another repo is blocked on too, since that link may
 point at the wrong repo. It shares the tracker-key
 pattern with the comment check in `hooks/prose-context.sh` through

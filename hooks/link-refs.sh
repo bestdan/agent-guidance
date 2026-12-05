@@ -18,7 +18,8 @@
 # replaces the text shown, so the reference reaches the reader linked the
 # first time. The change is display-only: the transcript, and what the agent
 # reads back, keep the bare text. bare-refs.sh resolves the same way and blocks
-# on every reference this left bare. It can also block on one this linked, when
+# on every reference this left bare in the turn's last message, the only one it
+# reads. It can also block on one this linked, when
 # a repo named later in the message makes that link possibly the wrong repo.
 #
 # A batch is whole lines, except the last batch of a message, which may end

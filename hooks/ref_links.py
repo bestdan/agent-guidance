@@ -40,11 +40,10 @@ GITHUB = re.compile(r"(?<![\w&#/])((?:([\w.-]+/[\w.-]+))?#(\d{1,7}))(?![\w])")
 MIN_DIGITS = 2
 
 # A repo a reply names other than through a `owner/repo#N`: a GitHub URL.
-# The repo ends in a word character or a dash, so a full stop or comma after
-# the URL is sentence punctuation, not part of the name.
+# The repo ends in a word character or a dash, and whatever follows it is not
+# part of the name: a full stop, a comma, a backtick, a quote, a bracket.
 GITHUB_URL = re.compile(
-    r"github\.com[/:]([\w.-]+/[\w.-]*?[\w-])(?:\.git)?"
-    r"(?=[/#?)\s>,;:]|\.(?:\s|$)|$)"
+    r"github\.com[/:]([\w.-]+/[\w.-]*?[\w-])(?:\.git)?(?![\w-]|\.[\w-])"
 )
 
 # The tracker sites, as `PREFIX=URL` entries separated by commas or spaces,
@@ -112,10 +111,14 @@ def references(segment):
     """Yield (start, end, ref) for each reference in an open segment, in order.
     A tracker key can sit inside a GitHub reference, as in `owner/ABC-12#34`;
     the GitHub reference wins, and the key inside it is not a reference."""
-    found = [(m.start(1), m.end(1), m.group(1)) for m in GITHUB.finditer(segment)
+    github = list(GITHUB.finditer(segment))
+    found = [(m.start(1), m.end(1), m.group(1)) for m in github
              if len(m.group(3)) >= MIN_DIGITS]
+    # Every GitHub match shadows a key inside it, a one-digit `owner/ABC-12#3`
+    # included, though only two digits and up count as a reference.
     found += [(m.start(), m.end(), key) for m, key in tracker_keys(segment)
-              if not any(s < m.end() and m.start() < e for s, e, _ in found)]
+              if not any(g.start(1) < m.end() and m.start() < g.end(1)
+                         for g in github)]
     return sorted(found)
 
 
@@ -141,6 +144,12 @@ def named_repos(text):
     repos = {m.group(2) for m in GITHUB.finditer(text) if m.group(2)}
     repos |= {m.group(1) for m in GITHUB_URL.finditer(text)}
     return repos
+
+
+def names_other_repo(text, origin):
+    """Whether text names a repo other than origin. GitHub owner and repo
+    names are case-insensitive, so `Me/Here` and `me/here` are one repo."""
+    return bool({r.lower() for r in named_repos(text)} - {(origin or "").lower()})
 
 
 def tracker_sites(environ=os.environ):

@@ -11,7 +11,7 @@ import json
 import os
 import sys
 
-from ref_links import (named_repos, open_segments, origin_repo, prose_lines,
+from ref_links import (names_other_repo, open_segments, origin_repo, prose_lines,
                        references, tracker_sites, url_for)
 from stop_turn import turn_text
 
@@ -44,9 +44,10 @@ def main():
     # the rest is left for a re-issue. Both judge one message, the turn's last,
     # through the same module. link-refs.sh decides batch by batch, so a repo
     # named late in the message makes this block where the screen already
-    # linked; a reference left bare on screen is always blocked on here.
+    # linked; a reference left bare on screen in the turn's last message is
+    # always blocked on here. Earlier messages are not checked at all.
     origin = origin_repo(hook.get("cwd"))
-    foreign = bool(named_repos(text) - {origin})
+    foreign = names_other_repo(text, origin)
     sites = tracker_sites()
     found = list(findings(text, lambda ref: url_for(ref, origin, foreign, sites)))
     if not found:

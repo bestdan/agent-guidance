@@ -13,7 +13,7 @@ import re
 import sys
 import tempfile
 
-from ref_links import (Scanner, named_repos, open_segments, origin_repo,
+from ref_links import (Scanner, names_other_repo, open_segments, origin_repo,
                        references, tracker_sites, url_for)
 
 # One small file per session, overwritten as the session goes. It carries what
@@ -102,7 +102,7 @@ def main():
     saved = state["messages"].get(message, {})
     # The whole batch is read before any of it is linked, so a repo named
     # later in the same batch still holds back a bare `#N` above it.
-    foreign = bool(saved.get("foreign")) or bool(named_repos(delta) - {origin})
+    foreign = bool(saved.get("foreign")) or names_other_repo(delta, origin)
     scanner = Scanner(saved.get("in_fence", False), saved.get("opener", ""))
     shown = rewrite(delta, scanner,
                     lambda ref: url_for(ref, origin, foreign, sites))

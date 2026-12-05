@@ -38,7 +38,8 @@ turn. Judged per turn, a repo named in an earlier message would leave a final
 
 `MessageDisplay` arrived in Claude Code 2.1.152. Since 2.1.101 an unrecognised
 hook event no longer voids the settings that name it, so an older CLI skips
-this hook and keeps the plugin's others.
+this hook and keeps the plugin's others. Both are in the
+[Claude Code changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md).
 
 ## Consequences
 
@@ -47,6 +48,8 @@ this hook and keeps the plugin's others.
   so the agent is not corrected and keeps writing references bare.
 - Bad, because a display surface that renders the streamed deltas, not the
   final message, shows the references bare and nothing blocks.
+- Bad, because on a Claude Code older than 2.1.152 nothing links a resolvable
+  reference and nothing blocks on it.
 - Bad, because a bare all-digit hex colour is linked as an issue rather than
   blocked. Code ticks still exempt it.
 
