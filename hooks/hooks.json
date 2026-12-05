@@ -61,6 +61,16 @@
           }
         ]
       }
+    ],
+    "MessageDisplay": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/link-refs.sh"
+          }
+        ]
+      }
     ]
   }
 }

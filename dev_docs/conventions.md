@@ -100,10 +100,19 @@ numbered item. It reuses the command-copy check's event and its block-once contr
 hook reads the reply through `hooks/stop_turn.py`
 (`decisions/2026-10-03-list-label-check-blocks-like-the-handoff-check.md`).
 
+`hooks/link-refs.sh` links each PR, issue or ticket reference on screen as the
+reply streams, on `MessageDisplay`. It rewrites only what is shown: the
+transcript keeps the bare text. It links `owner/repo#NN` always, a bare `#NN`
+to the GitHub `origin` when the turn so far names no other repo, and a tracker
+key when `AGENT_GUIDANCE_TRACKER_URLS` gives its site. That variable is
+machine-local, because a tracker host is private and this repo is public.
+
 `hooks/bare-refs.sh` reports a PR, issue or ticket reference the reply left
-without a link: `#NN`, `owner/repo#NN` or a tracker key, outside code, quotes
-and links. It rides the same event and block-once contract. It shares the
-tracker-key pattern with the comment check in `hooks/prose-context.sh` through
+without a link, outside code, quotes and links, that `hooks/link-refs.sh` could
+not link. It rides the same event and block-once contract. Both resolve a
+reference through `hooks/ref_links.py`, so a reference is either linked on
+screen or blocked on, never both and never neither. It shares the tracker-key
+pattern with the comment check in `hooks/prose-context.sh` through
 `hooks/tracker_keys.py`, so the two cannot disagree about what a key is.
 
 `hooks/handoff-inline.sh` reports a handoff pasted into the reply instead of

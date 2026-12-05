@@ -27,22 +27,25 @@ def check(name, want, got):
         print("FAIL %s: want %r, got %r" % (name, want, got))
 
 
-def fire(payload, script=hook):
+def fire(payload, script=hook, extra_env=None):
     """Run the hook on one payload; return (exit code, parsed stdout or None)."""
     raw = payload if isinstance(payload, str) else json.dumps(payload)
+    env = dict(os.environ)
+    env.pop("AGENT_GUIDANCE_TRACKER_URLS", None)
+    env.update(extra_env or {})
     proc = subprocess.run(
-        ["bash", script], input=raw, capture_output=True, text=True
+        ["bash", script], input=raw, capture_output=True, text=True, env=env
     )
     out = proc.stdout.strip()
     return proc.returncode, (json.loads(out) if out else None)
 
 
-def verdict(text, **extra):
+def verdict(text, env=None, **extra):
     """"block" or "quiet" for a reply carried in last_assistant_message."""
     payload = {"hook_event_name": "Stop", "stop_hook_active": False,
                "last_assistant_message": text}
     payload.update(extra)
-    code, body = fire(payload)
+    code, body = fire(payload, extra_env=env)
     if code != 0:
         return "exit%d" % code
     if body is None:
@@ -74,11 +77,32 @@ check("the incident with every reference linked is quiet", "quiet",
 # Each shape the hook claims to catch, alone, so a regex that stops matching
 # one of them fails here rather than passing on the others.
 check("a bare #NN blocks", "block", verdict("Merged #42."))
-check("a bare owner/repo#NN blocks", "block", verdict("See bestdan/x#42 first."))
 check("a bare tracker key blocks", "block", verdict("Filed ENG-9 for it."))
 check("a reference in a table cell blocks", "block", verdict("| a |\n|-|\n| #42 |"))
 check("a reference after link text on the same line blocks", "block",
       verdict("[PR #41](https://x/41) and #42"))
+
+# What link-refs.sh links on screen is left out, so only a reference no hook
+# can link forces a re-issue. Both decide through hooks/ref_links.py; these pin
+# the wiring here, and link-refs.test.py pins each rule.
+def repo(url):
+    path = tempfile.mkdtemp(dir=tmp)
+    subprocess.run(["git", "init", "-q", path], check=True)
+    subprocess.run(["git", "-C", path, "remote", "add", "origin", url], check=True)
+    return path
+
+
+gh = repo("git@github.com:me/here.git")
+trackers = {"AGENT_GUIDANCE_TRACKER_URLS": "PRE=https://linear.app/t/issue/{key}"}
+check("owner/repo#NN is linked on screen, and quiet", "quiet",
+      verdict("See bestdan/x#42 first."))
+check("a bare #NN in a GitHub repo is quiet", "quiet", verdict("Merged #42.", cwd=gh))
+check("a bare #NN blocks when the reply names another repo", "block",
+      verdict("Merged #42, after o/x#17.", cwd=gh))
+check("a configured tracker key is quiet", "quiet",
+      verdict("Filed PRE-9.", env=trackers))
+check("an unconfigured tracker key still blocks", "block",
+      verdict("Filed ENG-9.", env=trackers))
 
 # What must stay quiet: each of these is a shape a careless regex matches.
 check("a reply with no reference is quiet", "quiet", verdict("Done. Tests pass."))
@@ -133,8 +157,9 @@ check("an unparsable payload is quiet", (0, None), fire("not json"))
 code, body = fire({"hook_event_name": "Stop", "last_assistant_message": incident})
 reason = (body or {}).get("reason", "")
 check("the block reason names each reference", True,
-      all(r in reason for r in ("#1179", "bestdan/agent-guidance#135",
-                                "PRE-1056", "#1330")))
+      all(r in reason for r in ("#1179", "PRE-1056", "#1330")))
+check("the block reason leaves out a reference link-refs.sh links", False,
+      "bestdan/agent-guidance#135" in reason)
 check("the block reason names the rule", True,
       "make every reference I may open a link I can click" in reason)
 with open(os.path.join(root, "portable.md")) as fh:

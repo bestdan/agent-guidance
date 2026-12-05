@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# MessageDisplay hook. Links each PR, issue or ticket reference in a reply on
+# screen, as the reply is shown. `portable.md`: "In a reply to me, make every
+# reference I may open a link I can click."
+#
+# What it links, in link-refs.py beside this file, through ref_links.py, which
+# bare-refs.sh shares: `owner/repo#NN` always; a bare `#NN` to the repo of the
+# session's `origin` remote, when that is on GitHub and the turn so far names
+# no other repo; and a tracker key such as `ABC-142`, when
+# AGENT_GUIDANCE_TRACKER_URLS names a URL for its prefix. That variable is
+# machine-local configuration, `PREFIX=URL` entries with `{key}` in the URL,
+# because a tracker host is private and this repo is public. It skips what
+# bare-refs.sh skips: code, fenced blocks, blockquotes, links and URLs.
+#
+# Why a display hook, and what it does not do. Only Stop sees the finished
+# reply, and by then it is on screen, so bare-refs.sh could only block and have
+# the agent write the whole reply again. This runs while the reply streams and
+# replaces the text shown, so the reference reaches the reader linked the
+# first time. The change is display-only: the transcript, and what the agent
+# reads back, keep the bare text. bare-refs.sh still blocks on a reference this
+# cannot link, and resolves the same way, so the two do not both act on one.
+#
+# A batch is whole lines, but a fenced block or a named repo can come in an
+# earlier batch, so link-refs.py keeps that per session in a small state file.
+#
+# Exit 0 on every path, and say nothing when anything fails: Claude Code then
+# shows the original text.
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+payload="$(cat)"
+
+PAYLOAD="$payload" python3 "$here/link-refs.py" 2>/dev/null
+
+exit 0
