@@ -38,7 +38,7 @@ rather than as a placeholder.
 | `hooks/copyable-command.sh`  | Claude Code, when a reply ends                | a `! <command>` too long, or too many lines, to survive a copy                                                     |
 | `hooks/list-labels.sh`       | Claude Code, when a reply ends                | a list number that names two items in one reply                                                                    |
 | `hooks/link-refs.sh`         | Claude Code, while a reply is shown           | links each reference it can resolve, on screen only; tracker keys need `AGENT_GUIDANCE_TRACKER_URLS`               |
-| `hooks/bare-refs.sh`         | Claude Code, when a reply ends                | a PR, issue or ticket reference left without a link that `link-refs.sh` could not add                              |
+| `hooks/bare-refs.sh`         | Claude Code, when a reply ends                | a PR, issue or ticket reference it cannot resolve from the whole reply, even one `link-refs.sh` linked             |
 | `hooks/handoff-inline.sh`    | Claude Code, when a reply ends                | a handoff pasted into the reply as a long quote or code block                                                      |
 | `dev_docs_layout.md`         | every harness, by name                        | how a repo's `dev_docs/` is laid out: directories, naming, front matter                                            |
 | `testing.md`                 | every harness, by name                        | what makes a test worth writing, and when deleting one is the right change                                         |

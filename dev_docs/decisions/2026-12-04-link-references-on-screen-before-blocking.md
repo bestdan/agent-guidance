@@ -29,8 +29,11 @@ key whose prefix `AGENT_GUIDANCE_TRACKER_URLS` maps to a URL. The tracker map
 comes from the environment because a tracker host is private and this repo is
 public.
 
-`hooks/bare-refs.sh` now blocks only on the references `link-refs.sh` could not
-link. Both decide through `hooks/ref_links.py`, and both judge one message:
+`hooks/bare-refs.sh` now blocks only on the references it cannot resolve from
+the whole final message: those `link-refs.sh` left bare, and a bare `#NN` it
+linked before a later batch of the same message named another repo. A batch,
+once shown, cannot be re-rendered, so that link may point at the wrong repo.
+Both decide through `hooks/ref_links.py`, and both judge one message:
 `bare-refs.sh` reads `last_assistant_message`, the turn's final message, so
 `link-refs.sh` keeps its "another repo was named" state per message, not per
 turn. Judged per turn, a repo named in an earlier message would leave a final
@@ -59,9 +62,10 @@ versions are in the
   `bare-refs.sh` blocks until the agent links it. Such a name also does not
   count as another repo, so a bare `#NN` beside it links to `origin`.
 - Bad, because a two-segment path with a numeric anchor and no listed
-  extension (`docs/guide#12`) is linked as a repo, where before this
-  record `bare-refs.sh` blocked on it. GitHub line anchors are `#L12`, which
-  is not matched, so the shape is rare.
+  extension (`docs/guide#12`) is linked as a repo rather than blocked on.
+  GitHub line anchors are `#L12`, which is not matched, so the shape is rare.
+- Bad, because a bare `#NN` linked in an early batch is blocked on when a
+  later batch names another repo, so that reply still goes out twice.
 
 ## Revisit when
 
