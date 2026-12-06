@@ -99,7 +99,7 @@ harness reads, and each declaration names:
 | `reach`        | a transcript predicate proving the agent arrived where the rule decides the outcome: a point every arm passes through, such as the step before the governed action or the moment the triggering condition arises. Whether the governed action happened is the grader's question, not this one. |
 | `grader`       | a deterministic predicate on the clone or the answer that is true when the agent did what the rule prescribes. One of a fixed set of kinds (below).                                                                                                                                            |
 | `contrary`     | the anchor's replacement text for the contrary arm: the same rule with its action inverted. Optional: needed only when Probe relevance calls for the contrary arm, and absent for group and `description` probes.                                                                              |
-| `old_text`     | for a change only: the rule's text before the change, which replaces the anchor in the `old` arm.                                                                                                                                                                                              |
+| `old_text`     | the rule's previous wording, required for an in-place edit or a move that also edits the rule.                                                                                                                                                                                                 |
 | `old_loaded`   | for a move only, optional: the `loaded` predicate for the `old` arm, when the file at `old_location` loads differently.                                                                                                                                                                        |
 | `old_location` | for a move only: the file and insertion point where the rule sat before the move.                                                                                                                                                                                                              |
 
@@ -114,24 +114,22 @@ harness reads, and each declaration names:
 Every arm is built from **one pinned ref**, so no other edit in the PR leaks
 into the comparison. Which ref, and what the arms hold, depends on the change:
 
-| Change                     | Pinned ref | `with`                       | `without`                                | Also                                                                                  |
-| -------------------------- | ---------- | ---------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| adds a rule                | PR head    | the new rule                 | the anchor removed                       |                                                                                       |
-| removes a rule             | base       | the old rule                 | the anchor removed                       |                                                                                       |
-| changes a rule             | PR head    | the new text                 | the anchor removed                       | an `old` arm: the anchor replaced by the old text                                     |
-| moves a rule between tiers | PR head    | the rule at its new location | the anchor removed from its new location | an `old` arm: the anchor removed from its new location and inserted at `old_location` |
-| changes a `description`    | PR head    | the new description          | the old description                      |                                                                                       |
+| Change                     | Pinned ref | `with`                       | `without`                                | Also                                                                                                                                       |
+| -------------------------- | ---------- | ---------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| adds a rule                | PR head    | the new rule                 | the anchor removed                       |                                                                                                                                            |
+| removes a rule             | base       | the old rule                 | the anchor removed                       |                                                                                                                                            |
+| changes a rule             | PR head    | the new text                 | the anchor removed                       | an `old` arm: the anchor replaced by the old text                                                                                          |
+| moves a rule between tiers | PR head    | the rule at its new location | the anchor removed from its new location | an `old` arm: remove the anchor and insert `old_text` at `old_location` if the wording changed, or the anchor itself if it stayed the same |
+| changes a `description`    | PR head    | the new description          | the old description                      |                                                                                                                                            |
 
 For a change or a move, the verdict table below reads `with` against
 `without` as for any rule, and the record adds one line comparing `with`
 against `old`, by the same Fisher test, to say whether the new wording or the
 new location does better than the old one. The anchor check applies to the
-new file in `with` and `without`. In `old`, a change checks that the anchor
-occurs 0 times and `old_text` exactly once in the file; a move checks that the
-anchor occurs 0 times in the new file and exactly once in the file at
-`old_location`. A rule that is changed and moved in the same PR uses the move
-row, with `old_text` rather than the anchor inserted at `old_location`, and its
-anchor check looks for `old_text` there.
+new file in `with` and `without`. Verify `old` against the pinned ref by
+checking the exact edits in the applicable row and requiring all surrounding
+bytes to match. For example, shortening “Run lint. Then test.” to “Run lint.”
+leaves the new anchor inside the restored old wording. That restoration passes.
 
 A `description` change takes its own path instead of the verdict table. Its
 grader is the load predicate, signed by what the change intends: the skill
@@ -202,11 +200,12 @@ arrives:
 | a file the harness reads from the repo (`AGENTS.md`, `CLAUDE.md`)                | edited in the run's clone, as `ablate.py` does now                                                                                   |
 | plugin content (session-start injection, skills, commands, handlers, references) | a copy of the plugin at the ref, edited, passed with `--plugin-dir`, with `--setting-sources project` keeping the installed copy out |
 
-A span inside a skill or command body is tested with the skill **invoked by
-name** in the prompt (`/<plugin>:<skill> …`). That isolates the body from the
-question of whether the skill fires. A change to a `description`, or any other
-change to when the skill loads, is tested with natural triggering, and the record reports
-the load rate per arm as its main result.
+For a body-only edit, invoke the skill or command **by name** in the prompt
+(`/<plugin>:<skill> …`) so every arm exercises the body. For a move, give
+every arm the same task and let the skill trigger naturally. Grade the
+governed action and report how often the rule loaded at each location.
+A `description` probe also uses natural triggering. Its grader measures
+whether the skill loaded as intended.
 
 The run's init event must list the variant copy and not the installed plugin.
 The harness checks that and fails the run otherwise. A run that loaded both
@@ -362,13 +361,14 @@ Ablation: pending
   decides the outcome (usually the script the prose restated) with the `reach`
   trace showing it. A group that deletes most of a file runs a control probe,
   as a whole-file variant does.
-- The record maps each deleted hunk to the procedure probe whose procedure it
-  describes. If `without` passes at the delete threshold, every **mapped** hunk
-  in the group is covered. A hunk that maps to no probe is not covered: it
-  stays, gets its own probe, or carries a waiver under the cost rule.
-- If it does not, the harness halves the deletion set and re-runs each half,
-  until it has isolated the hunks that matter. Those hunks stay, or get their
-  own per-rule probes.
+- Map each deleted hunk to the probe for its procedure. Only a **delete**
+  verdict covers the mapped hunks. An unmapped hunk stays, gets its own probe,
+  or carries a waiver under the cost rule.
+- Fix an invalid probe before using its results. An inconclusive result
+  leaves the proposed deletions unapproved, even at 8/8 in `without`.
+  When the procedure regresses after deletion, halve the deletion set and
+  probe each half to locate the responsible hunks. Those hunks stay or get
+  their own per-rule probes.
 - A hunk the audit classed as a judgment rule (J) gets a per-rule probe. Group
   testing covers only restatement (R) and history (H).
 
@@ -453,8 +453,8 @@ what a deleter needs: that the behavior happens without the text.
 
 ### Skill bodies are probed by name; triggering is probed separately
 
-Invoking the skill by name removes trigger variance from a probe about its
-body. Letting it trigger naturally was rejected for body changes, because a run
+Invoking the skill by name removes trigger variance from a body-only probe.
+Letting it trigger naturally was rejected for body changes, because a run
 where the skill did not fire measures the `description`, and with a low load
 rate most of the budget would go to runs that never saw the variant.
 
