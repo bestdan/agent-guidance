@@ -13,8 +13,8 @@ research record that runs probe tasks with the rule present, absent and (when
 needed) inverted, grades each run with a deterministic check, and gives a
 verdict of keep, delete, convert to a check, or keep for a stated reason. A
 record is valid only if it shows that the probe reached the point where the rule
-decides the outcome, and that the grader can fail. Without both, a "no
-difference" result says nothing. The harness that produces records is a
+decides the outcome, and either that the grader can fail or what other than the
+prose decides it. Without that, a "no difference" result says nothing. The harness that produces records is a
 generalized `ablate.py` shipped by this plugin. A repo's gate checks that a
 record or an exemption is declared, and never runs one.
 
@@ -75,9 +75,10 @@ something under some condition. A PR needs a record when it:
    5 KB across the PR. History and restatement are not rules, but in bulk they
    are what [workflow-skills#1735](https://github.com/bestdan/workflow-skills/issues/1735) removes, and a procedure can lean on them.
 
-Exempt, with the class named in the PR: a reword that keeps condition and
-action, a typo or formatting fix, a move within the same file and tier, and a
-change to non-runtime prose.
+Exempt, with the class named in the PR: `reword` (condition and action kept),
+`typo` (a typo or formatting fix), `move` (within the same file and tier),
+`non-rule` (non-rule runtime prose under the thresholds in item 6), and
+`non-runtime` (prose no harness loads).
 
 The author classifies the change and the reviewer checks the classification.
 No script decides what is a rule. Whether a sentence is normative is a
@@ -89,39 +90,48 @@ flag every imperative example.
 A probe is one task, one rule, one grader. It is declared in a JSON file the
 harness reads, and each declaration names:
 
-| Field      | What it holds                                                                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rule`     | the file and an **anchor**: the rule's exact text. The harness fails if the anchor does not occur exactly once in the `with` variant, or occurs at all in the `without` variant. |
-| `prompt`   | the task. It should be a task a real session gets, not "follow the rule about X", because naming the rule tests compliance with the prompt.                                      |
-| `fixture`  | the repo state the task starts from: a ref, plus an optional setup command run in the clone.                                                                                     |
-| `loaded`   | a transcript predicate proving the prose was in context: always true for session-start text, a `Skill` call or a `Read` of the file otherwise.                                   |
-| `reach`    | a transcript predicate proving the agent arrived where the rule decides the outcome: the tool call, file edit or command that the rule governs.                                  |
-| `grader`   | a deterministic predicate on the clone or the answer that is true when the agent did what the rule prescribes. One of a fixed set of kinds (below).                              |
-| `contrary` | the anchor's replacement text for the contrary arm: the same rule with its action inverted.                                                                                      |
+| Field          | What it holds                                                                                                                                                                                                                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rule`         | the file and an **anchor**: the rule's exact text. The harness fails if the anchor does not occur exactly once in the `with` variant, or occurs at all in the `without` variant.                                                                                                               |
+| `prompt`       | the task. It should be a task a real session gets, not "follow the rule about X", because naming the rule tests compliance with the prompt.                                                                                                                                                    |
+| `fixture`      | the repo state the task starts from: a ref, plus an optional setup command run in the clone.                                                                                                                                                                                                   |
+| `loaded`       | a transcript predicate proving the prose was in context: always true for session-start text, a `Skill` call or a `Read` of the file otherwise.                                                                                                                                                 |
+| `reach`        | a transcript predicate proving the agent arrived where the rule decides the outcome: a point every arm passes through, such as the step before the governed action or the moment the triggering condition arises. Whether the governed action happened is the grader's question, not this one. |
+| `grader`       | a deterministic predicate on the clone or the answer that is true when the agent did what the rule prescribes. One of a fixed set of kinds (below).                                                                                                                                            |
+| `contrary`     | the anchor's replacement text for the contrary arm: the same rule with its action inverted. Optional: needed only when Probe relevance calls for the contrary arm, and absent for group and `description` probes.                                                                              |
+| `old_location` | for a move only: the file and insertion point where the rule sat before the move.                                                                                                                                                                                                              |
 
 ### Arms
 
-| Arm        | Built as                                            | Answers                                                      |
-| ---------- | --------------------------------------------------- | ------------------------------------------------------------ |
-| `with`     | the prose at the pinned ref                         | what the agent does with the rule                            |
-| `without`  | the same ref with the anchor removed                | what the agent does with no rule: its prior, or the code's   |
-| `contrary` | the same ref with the anchor replaced by `contrary` | whether the grader can fail at all, when the other two agree |
+| Arm        | Built as                                                                               | Answers                                                               |
+| ---------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `with`     | the prose at the pinned ref                                                            | what the agent does with the rule                                     |
+| `without`  | the same ref with the anchor removed (for a `description` change, the old description) | what the agent does with no rule: its prior, or the code's            |
+| `contrary` | the same ref with the anchor replaced by `contrary`                                    | whether the grader can fail at all, when Probe relevance calls for it |
 
 Every arm is built from **one pinned ref**, so no other edit in the PR leaks
 into the comparison. Which ref, and what the arms hold, depends on the change:
 
-| Change                     | Pinned ref | `with`                       | `without`                  | Also                                              |
-| -------------------------- | ---------- | ---------------------------- | -------------------------- | ------------------------------------------------- |
-| adds a rule                | PR head    | the new rule                 | the anchor removed         |                                                   |
-| removes a rule             | base       | the old rule                 | the anchor removed         |                                                   |
-| changes a rule             | PR head    | the new text                 | the anchor removed         | an `old` arm: the anchor replaced by the old text |
-| moves a rule between tiers | PR head    | the rule at its new location | the rule removed from both | an `old` arm: the rule at its old location only   |
-| changes a `description`    | PR head    | the new description          | the old description        |                                                   |
+| Change                     | Pinned ref | `with`                       | `without`                                | Also                                                                                  |
+| -------------------------- | ---------- | ---------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| adds a rule                | PR head    | the new rule                 | the anchor removed                       |                                                                                       |
+| removes a rule             | base       | the old rule                 | the anchor removed                       |                                                                                       |
+| changes a rule             | PR head    | the new text                 | the anchor removed                       | an `old` arm: the anchor replaced by the old text                                     |
+| moves a rule between tiers | PR head    | the rule at its new location | the anchor removed from its new location | an `old` arm: the anchor removed from its new location and inserted at `old_location` |
+| changes a `description`    | PR head    | the new description          | the old description                      |                                                                                       |
 
 For a change or a move, the verdict table below reads `with` against
 `without` as for any rule, and the record adds one line comparing `with`
 against `old`, by the same Fisher test, to say whether the new wording or the
-new location does better than the old one.
+new location does better than the old one. The anchor check applies to the
+new file in `with` and `without`, and to the old file in `old`.
+
+A `description` change takes its own path instead of the verdict table. Its
+grader is the load predicate, signed by what the change intends: the skill
+loads on an on-target prompt, or does not load on an off-target one. There is
+no contrary arm. The new description is **kept** when `with` over `without` is
+a difference in the intended direction, **reverted** when `without` over
+`with` is, and the result is **inconclusive** otherwise.
 
 ### Probe relevance
 
@@ -133,9 +143,10 @@ own check:
   `contrary` runs, or in every run when an arm stopped at 4; arms that did not
   run are not checked. Below that, the record measured whether the skill
   fired, not what its body says.
-- **Reached.** The `reach` predicate holds at the same rate in every arm that
-  ran. A probe the agent finishes without reaching the decision point is
-  invalid, and its runs count toward no verdict.
+- **Reached.** The `reach` predicate holds in at least 7 of 8 runs of every
+  arm that ran, or in every run when an arm stopped at 4. A probe the agent
+  finishes without reaching the decision point is invalid, and its runs count
+  toward no verdict.
 - **The grader can fail.** When `without` passes at least 7 of 8 runs and
   neither of `with` and `without` differs from the other, the contrary arm
   must be run. The contrary arm **fails** when `without` over `contrary` is a
@@ -148,13 +159,19 @@ own check:
   audit's gated probes did. Otherwise the probe is invalid. A contrary result
   between the two makes the probe inconclusive.
 
-A probe whose measured outcome is the load rate itself, which is every probe of
-a `description` change, is exempt from the Loaded and Reached checks: an arm
-where the skill does not fire is the result, not a failed run.
+A probe whose measured outcome is the load rate itself is exempt from the
+Loaded check: an arm where the prose does not load is the result, not a failed
+run. That is every `description` probe, which is also exempt from Reached, and
+every move probe, which keeps the Reached check and reports the loaded rate of
+`with` and `old` as its outcome. A move probe's contrary arm counts only if it
+loaded in at least 7 of 8 runs, because a contrary rule that never loaded
+passes for the wrong reason.
 
 A **control probe**, one the rule should not affect, is required only when the
 variant changes a whole file or a `description`. Those edits can change
 behavior far from the rule, and a control that moves shows the variant leaked.
+A control moves when its `with` and `without` differ by the Fisher test, and
+then every probe that shares the variant is invalid.
 For a span edit inside one file, the anchor check bounds the edit and the
 control buys little.
 
@@ -212,9 +229,13 @@ Each probe runs in two stages, and every run is a fresh clone with no session
 persistence.
 
 - **Stage 1:** 4 runs each of `with` and `without`.
-- **Stage 2:** 4 more of each, unless stage 1 already gave a keep verdict, and
-  then the contrary arm (8 runs) when the condition under Probe relevance
-  calls for it.
+- **Stage 2:** 4 more of each, unless stage 1 already gave a keep verdict or
+  a relevance check can no longer pass (an arm at 2 of 4 or fewer on loaded or
+  reach), and then the contrary arm (8 runs) when the condition under Probe
+  relevance calls for it.
+- A change or a move also runs the `old` arm alongside `with` in both stages,
+  8 runs in all, with no early stop, since its comparison is reported
+  separately.
 
 A **difference** is a one-sided Fisher exact test of `with` over `without` at
 p ≤ 0.05 on all runs so far. At these sizes that means:
@@ -252,15 +273,15 @@ needing a rule says little about whether a stronger one does.
 
 Read the table top to bottom; the first row that matches applies.
 
-| Result                                                                 | Verdict                                                                                    |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| any arm that ran fails the loaded or reached check                     | **invalid**: fix the probe                                                                 |
-| `with` over `without` is a difference                                  | **keep**: the prose changes behavior                                                       |
-| `without` ≥ 7/8, contrary fails                                        | **delete**: the model already does it                                                      |
-| `without` ≥ 7/8, contrary passes, and the record names what decides it | **delete**: something other than the prose, usually a check, decides it                    |
-| `with` and `without` both ≤ 2/8                                        | **convert**: the prose does not get compliance; make it a check the agent runs, or drop it |
-| `without` over `with` is a difference                                  | **delete or rewrite**: the prose makes things worse                                        |
-| anything else after stage 2                                            | **inconclusive**: the change does not land on this record                                  |
+| Result                                                                                                                                                                   | Verdict                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| any arm that ran fails the loaded or reached check, a control probe moved, or the contrary arm passes ≥ 7/8 and the record names no decider that the `reach` trace shows | **invalid**: fix the probe                                                                 |
+| `with` over `without` is a difference                                                                                                                                    | **keep**: the prose changes behavior                                                       |
+| `without` ≥ 7/8, contrary fails                                                                                                                                          | **delete**: the model already does it                                                      |
+| `without` ≥ 7/8, the contrary arm passes or the probe is a group probe, and the record names what decides it and the `reach` trace shows it                              | **delete**: something other than the prose, usually a check, decides it                    |
+| `with` and `without` both ≤ 2/8                                                                                                                                          | **convert**: the prose does not get compliance; make it a check the agent runs, or drop it |
+| `without` over `with` is a difference                                                                                                                                    | **delete or rewrite**: the prose makes things worse                                        |
+| anything else after stage 2                                                                                                                                              | **inconclusive**: the change does not land on this record                                  |
 
 Any verdict can be overridden by **keep, for a reason**, which the record
 states. The legitimate reasons are ones a short probe cannot measure: a rule
@@ -279,13 +300,15 @@ again needs a new record.
 
 The README carries:
 
-- front matter with `created`, `question`, the `covers` list of files it
-  tested, and the PR it is for;
+- front matter with `created`, `question`, the `covers` list, and the PR it is
+  for. `covers` names every changed runtime file the record accounts for, by a
+  probe, a waiver, or an exemption class the record names for that file;
 - the base ref and head ref as full SHAs, the harness version, the Claude Code
   version, the model ID, and the flags;
 - one row per probe: the rule's anchor, its pass counts per arm, the loaded and
   reached rates, the p-value or lower bound used, and the verdict;
-- the reason for any keep-for-a-reason override;
+- the reason for any keep-for-a-reason override, each waiver, and each
+  per-file exemption;
 - total cost and run count;
 - limits, in the audit record's style: what the probes did not cover.
 
@@ -294,12 +317,12 @@ variant diffs the harness produced. Transcripts are kept locally and not
 committed, because they are large and can carry repo content the record does
 not need.
 
-The PR body carries the per-probe verdict table and one declaration line, which
-is how the PR links the record:
+The PR body carries the per-probe verdict table and one declaration line,
+which covers the whole diff and is how the PR links the record:
 
 ```text
 Ablation: dev_docs/research/2026-12-07-ablation-co-review-trim/
-Ablation: exempt (reword)
+Ablation: exempt (reword, typo)
 Ablation: pending
 ```
 
@@ -354,9 +377,9 @@ this plugin, run by a consuming repo's CI from the PR event, reads the PR body
 and the diff. It fails when the diff touches a path the repo lists as runtime
 prose and the body has no `Ablation:` line, when a named record does not exist
 in the tree, or when the record's `covers` list leaves out a changed runtime
-file. It also fails on `Ablation: pending`, so a PR can carry `pending` while
-it is a draft and still iterating, and the check goes red when the PR is
-ready to land without a record. The check starts as a warning and becomes a
+file. It fails on `Ablation: pending` once the PR is not a draft, read from the
+event's `pull_request.draft`, so a draft can carry `pending` while it iterates.
+It fails on an `exempt` line whose classes are not from the list under Trigger. The check starts as a warning and becomes a
 failure once two records have gone through it.
 
 ### Cost
@@ -364,7 +387,8 @@ failure once two records have gone through it.
 A record has a hard cap, default **$30**, enforced by the harness across all its
 runs. At the audit's measured $0.21 a Sonnet run, one probe costs about $1.70
 when stage 1 is decisive and about $5 when it needs all three arms through
-stage 2, so the cap covers six to seventeen probes on Sonnet. Runs on a dearer
+stage 2, so the cap covers six to seventeen probes on Sonnet. A change or a
+move adds 8 `old` runs, about $1.70 more. Runs on a dearer
 model scale by that model's price. When a record would exceed the cap, the
 author splits the PR or raises the cap. A rule left unprobed either stays as
 it was in this PR or carries a **waiver**: a stated reason, in the record, that
