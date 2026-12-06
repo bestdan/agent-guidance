@@ -99,6 +99,8 @@ harness reads, and each declaration names:
 | `reach`        | a transcript predicate proving the agent arrived where the rule decides the outcome: a point every arm passes through, such as the step before the governed action or the moment the triggering condition arises. Whether the governed action happened is the grader's question, not this one. |
 | `grader`       | a deterministic predicate on the clone or the answer that is true when the agent did what the rule prescribes. One of a fixed set of kinds (below).                                                                                                                                            |
 | `contrary`     | the anchor's replacement text for the contrary arm: the same rule with its action inverted. Optional: needed only when Probe relevance calls for the contrary arm, and absent for group and `description` probes.                                                                              |
+| `old_text`     | for a change only: the rule's text before the change, which replaces the anchor in the `old` arm.                                                                                                                                                                                              |
+| `old_loaded`   | for a move only, optional: the `loaded` predicate for the `old` arm, when the file at `old_location` loads differently.                                                                                                                                                                        |
 | `old_location` | for a move only: the file and insertion point where the rule sat before the move.                                                                                                                                                                                                              |
 
 ### Arms
@@ -124,12 +126,18 @@ For a change or a move, the verdict table below reads `with` against
 `without` as for any rule, and the record adds one line comparing `with`
 against `old`, by the same Fisher test, to say whether the new wording or the
 new location does better than the old one. The anchor check applies to the
-new file in `with` and `without`, and to the old file in `old`.
+new file in `with` and `without`. In `old`, a change checks that the anchor
+occurs 0 times and `old_text` exactly once in the file; a move checks that the
+anchor occurs 0 times in the new file and exactly once in the file at
+`old_location`. A rule that is changed and moved in the same PR uses the move
+row, with `old_text` rather than the anchor inserted at `old_location`, and its
+anchor check looks for `old_text` there.
 
 A `description` change takes its own path instead of the verdict table. Its
 grader is the load predicate, signed by what the change intends: the skill
 loads on an on-target prompt, or does not load on an off-target one. There is
-no contrary arm. The new description is **kept** when `with` over `without` is
+no contrary arm. The result is **invalid** when its control probe moved.
+Otherwise the new description is **kept** when `with` over `without` is
 a difference in the intended direction, **reverted** when `without` over
 `with` is, and the result is **inconclusive** otherwise.
 
@@ -157,20 +165,28 @@ own check:
   the record names what decides it and the `reach` trace shows it, for example
   the agent running the validator whose error message carries the fix, as the
   audit's gated probes did. Otherwise the probe is invalid. A contrary result
-  between the two makes the probe inconclusive.
+  between the two makes the probe inconclusive. Group probes and `description`
+  probes have no contrary arm: a group probe takes the second delete route
+  under Verdicts, and a `description` probe takes its own path.
 
-A probe whose measured outcome is the load rate itself is exempt from the
-Loaded check: an arm where the prose does not load is the result, not a failed
-run. That is every `description` probe, which is also exempt from Reached, and
-every move probe, which keeps the Reached check and reports the loaded rate of
-`with` and `old` as its outcome. A move probe's contrary arm counts only if it
-loaded in at least 7 of 8 runs, because a contrary rule that never loaded
-passes for the wrong reason.
+A probe whose load rate is itself a result is exempt from the Loaded check on
+the arms where it is: an arm where the prose does not load is a finding, not a
+failed run. That is every `description` probe, whose load rate is its outcome
+and which is also exempt from Reached. It is also the `with` and `old` arms of
+every move probe. A move probe is graded by `grader` like any rule: the verdict
+table reads `with` against `without`, and the `with`-vs-`old` line compares
+grader pass rates, with the loaded rate of `with` and `old` reported beside
+them. When the file at `old_location` needs a different load predicate, the
+probe declares it as `old_loaded`. A move probe keeps the Reached check, and
+its contrary arm keeps the Loaded check, because a contrary rule that never
+loaded passes for the wrong reason: a contrary arm that loads in fewer than 7
+of 8 runs makes the probe invalid, as for any other probe.
 
 A **control probe**, one the rule should not affect, is required only when the
 variant changes a whole file or a `description`. Those edits can change
 behavior far from the rule, and a control that moves shows the variant leaked.
-A control moves when its `with` and `without` differ by the Fisher test, and
+A control moves when its `with` and `without` differ by a two-sided Fisher
+exact test at p ≤ 0.05, and
 then every probe that shares the variant is invalid.
 For a span edit inside one file, the anchor check bounds the edit and the
 control buys little.
@@ -229,13 +245,14 @@ Each probe runs in two stages, and every run is a fresh clone with no session
 persistence.
 
 - **Stage 1:** 4 runs each of `with` and `without`.
-- **Stage 2:** 4 more of each, unless stage 1 already gave a keep verdict or
-  a relevance check can no longer pass (an arm at 2 of 4 or fewer on loaded or
-  reach), and then the contrary arm (8 runs) when the condition under Probe
+- **Stage 2:** 4 more of each, unless stage 1 already gave a keep verdict
+  with every relevance check at 4 of 4, or a relevance check can no longer
+  pass (an arm at 2 of 4 or fewer on a Loaded or Reached check that applies to
+  that arm), and then the contrary arm (8 runs) when the condition under Probe
   relevance calls for it.
-- A change or a move also runs the `old` arm alongside `with` in both stages,
-  8 runs in all, with no early stop, since its comparison is reported
-  separately.
+- A change or a move also runs the `old` arm, 8 runs whether or not `with` and
+  `without` stop after stage 1, since its comparison is reported separately.
+  The `with`-vs-`old` line uses all `with` runs so far.
 
 A **difference** is a one-sided Fisher exact test of `with` over `without` at
 p ≤ 0.05 on all runs so far. At these sizes that means:
@@ -278,10 +295,13 @@ Read the table top to bottom; the first row that matches applies.
 | any arm that ran fails the loaded or reached check, a control probe moved, or the contrary arm passes ≥ 7/8 and the record names no decider that the `reach` trace shows | **invalid**: fix the probe                                                                 |
 | `with` over `without` is a difference                                                                                                                                    | **keep**: the prose changes behavior                                                       |
 | `without` ≥ 7/8, contrary fails                                                                                                                                          | **delete**: the model already does it                                                      |
-| `without` ≥ 7/8, the contrary arm passes or the probe is a group probe, and the record names what decides it and the `reach` trace shows it                              | **delete**: something other than the prose, usually a check, decides it                    |
+| `without` ≥ 7/8, the contrary arm passes ≥ 7/8 or the probe is a group probe, and the record names what decides it and the `reach` trace shows it                        | **delete**: something other than the prose, usually a check, decides it                    |
 | `with` and `without` both ≤ 2/8                                                                                                                                          | **convert**: the prose does not get compliance; make it a check the agent runs, or drop it |
 | `without` over `with` is a difference                                                                                                                                    | **delete or rewrite**: the prose makes things worse                                        |
 | anything else after stage 2                                                                                                                                              | **inconclusive**: the change does not land on this record                                  |
+
+Verdicts name the fate of the prose, not of the PR: for a rule the PR removes,
+**keep** means the removal is reverted, and **delete** means it lands.
 
 Any verdict can be overridden by **keep, for a reason**, which the record
 states. The legitimate reasons are ones a short probe cannot measure: a rule
@@ -396,7 +416,8 @@ the reviewer checks the way they check a keep-for-a-reason.
 
 An unattended run that changes runtime prose (an auto-pilot task, a
 `claude -p` routine) does not run ablations by default. It writes the probe
-file and declares `Ablation: pending`, which fails the declaration check, so
+file and declares `Ablation: pending`, which the declaration check rejects
+once the PR leaves draft. Once that check is a failure rather than a warning,
 the PR does not land until a record replaces it. The owner pays for the record by running it, or pre-authorizes a
 budget for the unattended run to spend.
 
