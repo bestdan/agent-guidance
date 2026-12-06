@@ -24,7 +24,7 @@ The technique has been tried once, in
 [`bestdan/workflow-skills`](https://github.com/bestdan/workflow-skills).
 
 - [`evals/ablation/ablate.py`](https://github.com/bestdan/workflow-skills/blob/main/evals/ablation/ablate.py)
-  (from workflow-skills#1721) clones that repo per run, writes one of three
+  (from [workflow-skills#1721](https://github.com/bestdan/workflow-skills/pull/1721)) clones that repo per run, writes one of three
   `AGENTS.md` variants into the clone (`full` at a fixed ref, `trimmed` at
   `HEAD`, `none` as a one-line file), runs `claude -p` with
   `--setting-sources project` so user settings and plugins stay out, and grades
@@ -43,7 +43,7 @@ The technique has been tried once, in
   commands, handlers or references. Two probes (temp paths, logic in a typed
   file) did not discriminate: every condition scored the same, so they could
   not say whether the rule mattered.
-- workflow-skills#1735 proposes deleting about 425 KB of skill and handler
+- [workflow-skills#1735](https://github.com/bestdan/workflow-skills/issues/1735) proposes deleting about 425 KB of skill and handler
   prose that the audit classed as restating code or carrying incident history,
   plus about 90 KB in commands and agents. That split is an auditor's estimate
   from reading the files. It is blocked on this design.
@@ -73,7 +73,7 @@ something under some condition. A PR needs a record when it:
    body loads at all;
 6. deletes more than 2 KB of non-rule runtime prose from one file, or more than
    5 KB across the PR. History and restatement are not rules, but in bulk they
-   are what workflow-skills#1735 removes, and a procedure can lean on them.
+   are what [workflow-skills#1735](https://github.com/bestdan/workflow-skills/issues/1735) removes, and a procedure can lean on them.
 
 Exempt, with the class named in the PR: a reword that keeps condition and
 action, a typo or formatting fix, a move within the same file and tier, and a
@@ -107,8 +107,21 @@ harness reads, and each declaration names:
 | `without`  | the same ref with the anchor removed                | what the agent does with no rule: its prior, or the code's   |
 | `contrary` | the same ref with the anchor replaced by `contrary` | whether the grader can fail at all, when the other two agree |
 
-For a PR that adds a rule, `with` is the PR head and `without` is the base. For
-one that removes a rule, the reverse. The anchor check holds either way.
+Every arm is built from **one pinned ref**, so no other edit in the PR leaks
+into the comparison. Which ref, and what the arms hold, depends on the change:
+
+| Change                     | Pinned ref | `with`                       | `without`                  | Also                                              |
+| -------------------------- | ---------- | ---------------------------- | -------------------------- | ------------------------------------------------- |
+| adds a rule                | PR head    | the new rule                 | the anchor removed         |                                                   |
+| removes a rule             | base       | the old rule                 | the anchor removed         |                                                   |
+| changes a rule             | PR head    | the new text                 | the anchor removed         | an `old` arm: the anchor replaced by the old text |
+| moves a rule between tiers | PR head    | the rule at its new location | the rule removed from both | an `old` arm: the rule at its old location only   |
+| changes a `description`    | PR head    | the new description          | the old description        |                                                   |
+
+For a change or a move, the verdict table below reads `with` against
+`without` as for any rule, and the record adds one line comparing `with`
+against `old`, by the same Fisher test, to say whether the new wording or the
+new location does better than the old one.
 
 ### Probe relevance
 
@@ -117,19 +130,27 @@ decision the rule governs, and the grader measures that decision. Each has its
 own check:
 
 - **Loaded.** The `loaded` predicate holds in at least 7 of 8 `with` and
-  `contrary` runs. Below that, the record measured whether the skill fired, not
-  what its body says.
-- **Reached.** The `reach` predicate holds in at least 7 of 8 runs of every
-  arm. A probe the agent finishes without reaching the decision point is
+  `contrary` runs, or in every run when an arm stopped at 4; arms that did not
+  run are not checked. Below that, the record measured whether the skill
+  fired, not what its body says.
+- **Reached.** The `reach` predicate holds at the same rate in every arm that
+  ran. A probe the agent finishes without reaching the decision point is
   invalid, and its runs count toward no verdict.
-- **The grader can fail.** When `with` and `without` both pass, the contrary
-  arm must be run. If it fails, the grader measures something the prose can
-  move, and the agreement of the other two arms is a real result. If it also
-  passes, the outcome is decided by something other than the prose. That is a
-  valid result only if the record names what decides it and the `reach` trace
-  shows it, for example the agent running the validator whose error message
-  carries the fix, as the audit's gated probes did. Otherwise the probe is
-  invalid.
+- **The grader can fail.** When `without` passes at least 7 of 8 runs and
+  neither of `with` and `without` differs from the other, the contrary arm
+  must be run. The contrary arm **fails** when `without` over `contrary` is a
+  difference by the Fisher test under Statistics. Then the grader measures
+  something the prose can move, and the agreement of the other two arms is a
+  real result. When the contrary arm passes at least 7 of 8 runs, the outcome
+  is decided by something other than the prose. That is a valid result only if
+  the record names what decides it and the `reach` trace shows it, for example
+  the agent running the validator whose error message carries the fix, as the
+  audit's gated probes did. Otherwise the probe is invalid. A contrary result
+  between the two makes the probe inconclusive.
+
+A probe whose measured outcome is the load rate itself, which is every probe of
+a `description` change, is exempt from the Loaded and Reached checks: an arm
+where the skill does not fire is the result, not a failed run.
 
 A **control probe**, one the rule should not affect, is required only when the
 variant changes a whole file or a `description`. Those edits can change
@@ -192,7 +213,8 @@ persistence.
 
 - **Stage 1:** 4 runs each of `with` and `without`.
 - **Stage 2:** 4 more of each, unless stage 1 already gave a keep verdict, and
-  the contrary arm (8 runs) when `with` and `without` agree.
+  then the contrary arm (8 runs) when the condition under Probe relevance
+  calls for it.
 
 A **difference** is a one-sided Fisher exact test of `with` over `without` at
 p ≤ 0.05 on all runs so far. At these sizes that means:
@@ -211,8 +233,9 @@ passing on its own: at least 7 of 8 runs, whose one-sided 95% lower bound on
 the pass rate is 0.53 (8 of 8 gives 0.69). The record prints that bound beside
 the verdict.
 
-Two looks at the data inflate the false-positive rate a little, and a record
-with ten probes will on average keep about half a rule by chance. Both errors
+Two looks at the data inflate the false-positive rate a little, and if none of
+ten probed rules matters, a record with ten probes will on average keep about
+half a rule by chance (10 × 0.05). Both errors
 keep prose that could have gone, which is the cheap direction, and the design
 accepts them.
 
@@ -220,20 +243,24 @@ accepts them.
 from a cheaper model is accepted, on the assumption that a stronger model does
 at least as well without the rule. That assumption is unverified, so a record
 that relies on it says so and runs one probe on the production model as a spot
-check. A keep verdict needs the production model, because a cheaper model
+check. If the spot check disagrees, the cheaper model's delete verdicts are not
+accepted: the probes rerun on the production model, or their rules are
+inconclusive. A keep verdict needs the production model, because a cheaper model
 needing a rule says little about whether a stronger one does.
 
 ### Verdicts
 
+Read the table top to bottom; the first row that matches applies.
+
 | Result                                                                 | Verdict                                                                                    |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| any arm that ran fails the loaded or reached check                     | **invalid**: fix the probe                                                                 |
 | `with` over `without` is a difference                                  | **keep**: the prose changes behavior                                                       |
 | `without` ≥ 7/8, contrary fails                                        | **delete**: the model already does it                                                      |
 | `without` ≥ 7/8, contrary passes, and the record names what decides it | **delete**: something other than the prose, usually a check, decides it                    |
 | `with` and `without` both ≤ 2/8                                        | **convert**: the prose does not get compliance; make it a check the agent runs, or drop it |
 | `without` over `with` is a difference                                  | **delete or rewrite**: the prose makes things worse                                        |
 | anything else after stage 2                                            | **inconclusive**: the change does not land on this record                                  |
-| any arm fails the loaded or reached check                              | **invalid**: fix the probe                                                                 |
 
 Any verdict can be overridden by **keep, for a reason**, which the record
 states. The legitimate reasons are ones a short probe cannot measure: a rule
@@ -278,15 +305,24 @@ Ablation: pending
 
 ### Bulk deletion
 
-workflow-skills#1735 cannot carry one probe per deleted sentence. It uses
+[workflow-skills#1735](https://github.com/bestdan/workflow-skills/issues/1735) cannot carry one probe per deleted sentence. It uses
 **group testing** instead.
 
 - Each changed file gets one to three **procedure probes**: end-to-end tasks
   that run the procedure the file describes, with every deletion in the file
   applied at once as the `without` arm. The `reach` predicate is the
   procedure's last step.
-- If `without` passes at the delete threshold, every deletion in the group is
-  covered.
+- A group probe's `rule` is a list of anchors, one per deleted hunk, each
+  checked for uniqueness like a single anchor. The contrary arm does not apply:
+  history and restatement carry no action to invert. A group's delete verdict
+  therefore takes the second delete route only, and the record names what
+  decides the outcome (usually the script the prose restated) with the `reach`
+  trace showing it. A group that deletes most of a file runs a control probe,
+  as a whole-file variant does.
+- The record maps each deleted hunk to the procedure probe whose procedure it
+  describes. If `without` passes at the delete threshold, every **mapped** hunk
+  in the group is covered. A hunk that maps to no probe is not covered: it
+  stays, gets its own probe, or carries a waiver under the cost rule.
 - If it does not, the harness halves the deletion set and re-runs each half,
   until it has isolated the hunks that matter. Those hunks stay, or get their
   own per-rule probes.
@@ -302,7 +338,7 @@ workflow-skills copy:
 | ------------------------------------------------- | ----------------------------------------------------------------------- |
 | `REPO` is the harness's own repo                  | the current repo, or `--repo`                                           |
 | `AGENTS.md` is the only variant file              | any file, by anchor, in the repo or a `--plugin-dir` copy               |
-| three fixed conditions                            | the `with`, `without` and `contrary` arms, from refs plus anchor edits  |
+| three fixed conditions                            | the arms above, from one pinned ref plus anchor edits                   |
 | `prepare` regenerates Copilot files               | a per-probe `fixture.setup` command                                     |
 | the allowed-tools list fits workflow-skills       | a per-probe-file list                                                   |
 | seven grader kinds, several calling `validate.py` | the four deterministic kinds above, plus the judge                      |
@@ -318,23 +354,26 @@ this plugin, run by a consuming repo's CI from the PR event, reads the PR body
 and the diff. It fails when the diff touches a path the repo lists as runtime
 prose and the body has no `Ablation:` line, when a named record does not exist
 in the tree, or when the record's `covers` list leaves out a changed runtime
-file. `pending` passes the check and blocks nothing on its own. It starts as a
-warning and becomes a failure once two records have gone through it.
+file. It also fails on `Ablation: pending`, so a PR can carry `pending` while
+it is a draft and still iterating, and the check goes red when the PR is
+ready to land without a record. The check starts as a warning and becomes a
+failure once two records have gone through it.
 
 ### Cost
 
 A record has a hard cap, default **$30**, enforced by the harness across all its
 runs. At the audit's measured $0.21 a Sonnet run, one probe costs about $1.70
 when stage 1 is decisive and about $5 when it needs all three arms through
-stage 2, so the cap covers six to fifteen probes on Sonnet. Runs on a dearer
+stage 2, so the cap covers six to seventeen probes on Sonnet. Runs on a dearer
 model scale by that model's price. When a record would exceed the cap, the
-author splits the PR or chooses which rules to probe and lists the unprobed
-ones in the limits.
+author splits the PR or raises the cap. A rule left unprobed either stays as
+it was in this PR or carries a **waiver**: a stated reason, in the record, that
+the reviewer checks the way they check a keep-for-a-reason.
 
 An unattended run that changes runtime prose (an auto-pilot task, a
 `claude -p` routine) does not run ablations by default. It writes the probe
-file and declares `Ablation: pending`, and the PR does not land until a record
-replaces it. The owner pays for the record by running it, or pre-authorizes a
+file and declares `Ablation: pending`, which fails the declaration check, so
+the PR does not land until a record replaces it. The owner pays for the record by running it, or pre-authorizes a
 budget for the unattended run to spend.
 
 ## Decisions
@@ -419,5 +458,5 @@ opt-in.
   `portable.md` gets a pointer to it, that pointer is itself a rule added to
   always-on prose, and its PR needs a record.
 - Code: `scripts/ablate.py` and the declaration check, each with a test.
-- Downstream: workflow-skills#1735 unblocks once the harness can run group
+- Downstream: [workflow-skills#1735](https://github.com/bestdan/workflow-skills/issues/1735) unblocks once the harness can run group
   tests against a `--plugin-dir` copy.
