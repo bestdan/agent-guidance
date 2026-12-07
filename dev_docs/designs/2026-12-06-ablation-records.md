@@ -99,7 +99,7 @@ harness reads, and each declaration names:
 | `reach`        | a transcript predicate proving the agent arrived where the rule decides the outcome: a point every arm passes through, such as the step before the governed action or the moment the triggering condition arises. Whether the governed action happened is the grader's question, not this one. |
 | `grader`       | a deterministic predicate on the clone or the answer that is true when the agent did what the rule prescribes. One of a fixed set of kinds (below).                                                                                                                                            |
 | `contrary`     | the anchor's replacement text for the contrary arm: the same rule with its action inverted. Optional: needed only when Probe relevance calls for the contrary arm, and absent for group and `description` probes.                                                                              |
-| `old_text`     | the rule's previous wording, required for an in-place edit or a move that also edits the rule.                                                                                                                                                                                                 |
+| `old_text`     | the previous wording, required for an in-place edit, a `description` change, or a move that also edits the rule.                                                                                                                                                                               |
 | `old_loaded`   | for a move only, optional: the `loaded` predicate for the `old` arm, when the file at `old_location` loads differently.                                                                                                                                                                        |
 | `old_location` | for a move only: the file and insertion point where the rule sat before the move.                                                                                                                                                                                                              |
 
@@ -120,16 +120,24 @@ into the comparison. Which ref, and what the arms hold, depends on the change:
 | removes a rule             | base       | the old rule                 | the anchor removed                       |                                                                                                                                            |
 | changes a rule             | PR head    | the new text                 | the anchor removed                       | an `old` arm: the anchor replaced by the old text                                                                                          |
 | moves a rule between tiers | PR head    | the rule at its new location | the anchor removed from its new location | an `old` arm: remove the anchor and insert `old_text` at `old_location` if the wording changed, or the anchor itself if it stayed the same |
-| changes a `description`    | PR head    | the new description          | the old description                      |                                                                                                                                            |
+| changes a `description`    | PR head    | the new description          | the anchor replaced by `old_text`        |                                                                                                                                            |
 
 For a change or a move, the verdict table below reads `with` against
 `without` as for any rule, and the record adds one line comparing `with`
-against `old`, by the same Fisher test, to say whether the new wording or the
-new location does better than the old one. The anchor check applies to the
+against `old`, to say whether the new wording or the new location does better
+or worse than the old one. It runs the one-sided Fisher test under Statistics
+in each direction and reports the direction. When `old` over `with` is a
+difference and the verdict would keep the new text, the PR keeps the old
+wording or location instead, unless the record gives a keep-for-a-reason.
+Under any other verdict the line is reported only. The anchor check applies to the
 new file in `with` and `without`. Verify `old` against the pinned ref by
-checking the exact edits in the applicable row and requiring all surrounding
-bytes to match. For example, shortening “Run lint. Then test.” to “Run lint.”
-leaves the new anchor inside the restored old wording. That restoration passes.
+checking the exact edits in the applicable row and requiring every byte outside
+those edits, in each file the row edits, to match the pinned ref. For example,
+shortening “Run lint. Then test.” to “Run lint.” leaves the new anchor inside
+the restored old wording. That restoration passes. The `without` arm of a
+`description` probe is verified the same way, as the anchor replaced by
+`old_text`, rather than by the anchor-absence check, since a shortened
+description leaves the new one inside the old.
 
 A `description` change takes its own path instead of the verdict table. Its
 grader is the load predicate, signed by what the change intends: the skill
@@ -148,7 +156,9 @@ own check:
 - **Loaded.** The `loaded` predicate holds in at least 7 of 8 `with` and
   `contrary` runs, or in every run when an arm stopped at 4; arms that did not
   run are not checked. Below that, the record measured whether the skill
-  fired, not what its body says.
+  fired, not what its body says. The `old` arm of an in-place change is held
+  to the same floor, but failing it voids only the `with`-vs-`old` line, not
+  the verdict, which reads `with` against `without`.
 - **Reached.** The `reach` predicate holds in at least 7 of 8 runs of every
   arm that ran, or in every run when an arm stopped at 4. A probe the agent
   finishes without reaching the decision point is invalid, and its runs count
@@ -185,7 +195,12 @@ variant changes a whole file or a `description`. Those edits can change
 behavior far from the rule, and a control that moves shows the variant leaked.
 A control moves when its `with` and `without` differ by a two-sided Fisher
 exact test at p ≤ 0.05, and
-then every probe that shares the variant is invalid.
+then every probe that shares the variant is invalid. A control probe is judged
+only by that test: it has no contrary arm and takes no row of the verdict
+table. Its own `loaded` must show the varied file in context and its own
+`reach` must hold, since a control that never loads the variant cannot show a
+leak. A control that fails either check leaves the variant without a valid
+control, and the probes that share it are invalid.
 For a span edit inside one file, the anchor check bounds the edit and the
 control buys little.
 
@@ -249,9 +264,11 @@ persistence.
   pass (an arm at 2 of 4 or fewer on a Loaded or Reached check that applies to
   that arm), and then the contrary arm (8 runs) when the condition under Probe
   relevance calls for it.
-- A change or a move also runs the `old` arm, 8 runs whether or not `with` and
-  `without` stop after stage 1, since its comparison is reported separately.
-  The `with`-vs-`old` line uses all `with` runs so far.
+- A change or a move also runs the `old` arm, 8 runs after stage 1, whether
+  or not `with` and `without` stop there, since its comparison is reported
+  separately. It is skipped when stage 1 stopped because a relevance check can
+  no longer pass, since the probe is then invalid. The `with`-vs-`old` line
+  uses all `with` runs so far.
 
 A **difference** is a one-sided Fisher exact test of `with` over `without` at
 p ≤ 0.05 on all runs so far. At these sizes that means:
@@ -362,11 +379,14 @@ Ablation: pending
   trace showing it. A group that deletes most of a file runs a control probe,
   as a whole-file variant does.
 - Map each deleted hunk to the probe for its procedure. Only a **delete**
-  verdict covers the mapped hunks. An unmapped hunk stays, gets its own probe,
-  or carries a waiver under the cost rule.
+  verdict covers the mapped hunks. A group at **delete or rewrite** does not:
+  the procedure did better without the prose, but a delete rests on `without`
+  passing on its own, at least 7 of 8. An unmapped or uncovered hunk stays,
+  gets its own probe, or carries a waiver under the cost rule.
 - Fix an invalid probe before using its results. An inconclusive result
   leaves the proposed deletions unapproved, even at 8/8 in `without`.
-  When the procedure regresses after deletion, halve the deletion set and
+  When the group's verdict is keep (the deletions make the procedure worse),
+  halve the deletion set and
   probe each half to locate the responsible hunks. Those hunks stay or get
   their own per-rule probes.
 - A hunk the audit classed as a judgment rule (J) gets a per-rule probe. Group
