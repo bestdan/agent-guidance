@@ -9,10 +9,20 @@ change, aimed at one reader who has to decide whether to approve it.
 
 One test settles every sentence in a PR body: does it change what the reviewer does next? If not, cut it.
 
-## Budget
+## Hard limits
 
-The body fits on one screen without scrolling. A change that seems to need
-more usually needs to be a smaller PR, or the extra content belongs somewhere else.
+Some machines reject a PR that breaks these, so draft to them:
+
+- **Body: 400 words at most, aim for about 200.** Prose counts. Code blocks, inline code and HTML comments do not.
+  "One screen" is the target, not the ceiling. A change that needs more usually needs to be a smaller PR.
+- **Title:** `<type>(scope): <description> [KEY]`. The type comes first, the bracketed key is last, and a description sits
+  between them. Which key is the **`Git:`** bullet in `portable.md`; `[N/A]` for work with no ticket.
+- **No CI-status phrases** ("tests pass", "verified locally", "lint is clean"), no counts of lines or files, no opening
+  with "This PR". For CI evidence, paste the command and its result.
+- **No empty intensifiers:** the list is under Voice in `writing_about_code.md`.
+
+An override marker, where a check offers one, is for content a task or the repo mandates (a required checklist, a
+flagged word the domain needs). It is not a way past a long draft: cut or move the content first.
 
 ## Shape
 
@@ -54,13 +64,14 @@ body written for the first commit might no longer describe the change.
 
 ## Where detail belongs
 
-| Content                         | Home                     |
-| ------------------------------- | ------------------------ |
-| Why this line, not that line    | Inline diff comment      |
-| Why this design, at length      | ADR or RFC, linked       |
-| Product or ticket background    | The ticket, linked       |
-| Work not in this diff           | A follow-up task         |
-| Walkthrough of the whole change | Nowhere — trust the diff |
+| Content                         | Home                                 |
+| ------------------------------- | ------------------------------------ |
+| Why this line, not that line    | Inline diff comment                  |
+| Why this design, at length      | ADR or RFC, linked                   |
+| Product or ticket background    | The ticket, linked                   |
+| Long evidence, tables, logs     | A comment on the PR, or a linked doc |
+| Work not in this diff           | A follow-up task                     |
+| Walkthrough of the whole change | Nowhere — trust the diff             |
 
 ## Follow the repo's conventions first
 
