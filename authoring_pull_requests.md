@@ -9,9 +9,9 @@ change, aimed at one reader who has to decide whether to approve it.
 
 One test settles every sentence in a PR body: does it change what the reviewer does next? If not, cut it.
 
-## Hard limits
+## Limits
 
-Some machines reject a PR that breaks these, so draft to them:
+A check may deny a PR that breaks these, so draft to them:
 
 - **Body: 400 words at most, aim for about 200.** Prose counts. Code blocks, inline code and HTML comments do not.
   "One screen" is the target, not the ceiling. A change that needs more usually needs to be a smaller PR.
@@ -21,8 +21,9 @@ Some machines reject a PR that breaks these, so draft to them:
   with "This PR". For CI evidence, paste the command and its result.
 - **No empty intensifiers:** the list is under Voice in `writing_about_code.md`.
 
-An override marker, where a check offers one, is for content a task or the repo mandates (a required checklist, a
-flagged word the domain needs). It is not a way past a long draft: cut or move the content first.
+An override marker, where a check offers one, waives the whole check. Cut or move everything you can first, then use it
+only for content that has to stay: a required checklist, a flagged word the domain needs, or a change that truly needs
+the length.
 
 ## Shape
 
