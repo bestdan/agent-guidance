@@ -169,6 +169,35 @@ fx="$(fixture records-nested)"
 record "$fx/dev_docs/designs/old" 2026-09-13-a-change.md 2026-09-13
 check "an undated subdirectory outside research/ fails" 1 "$(verdict "$fx")"
 
+# --- 3a. routines/: a directory of live files, not records ---
+fx="$(fixture routines-ok)"
+mkdir -p "$fx/dev_docs/routines"
+printf '# Nightly tidy-up\n\nSee [the README](README.md).\n' > "$fx/dev_docs/routines/nightly-tidy-up.md"
+: > "$fx/dev_docs/routines/README.md"
+check "an undated runbook and a README in routines/ pass" 0 "$(verdict "$fx")"
+python3 "$check_py" --write-index "$fx" > "$fx.write.out" 2>&1
+check "--write-index writes no INDEX.md in routines/" missing \
+  "$([ -f "$fx/dev_docs/routines/INDEX.md" ] && echo present || echo missing)"
+
+fx="$(fixture routines-dated)"
+record "$fx/dev_docs/routines" 2026-09-13-nightly-tidy-up.md 2026-09-13
+check "a dated record in routines/ fails" 1 "$(verdict "$fx")"
+
+fx="$(fixture routines-snake)"
+mkdir -p "$fx/dev_docs/routines"
+: > "$fx/dev_docs/routines/nightly_tidy_up.md"
+check "a snake_case name in routines/ fails" 1 "$(verdict "$fx")"
+
+fx="$(fixture routines-nested)"
+mkdir -p "$fx/dev_docs/routines/nightly"
+: > "$fx/dev_docs/routines/nightly/tidy-up.md"
+check "a subdirectory of routines/ fails" 1 "$(verdict "$fx")"
+
+fx="$(fixture routines-broken-link)"
+mkdir -p "$fx/dev_docs/routines"
+printf 'See [testing](testing.md).\n' > "$fx/dev_docs/routines/nightly-tidy-up.md"
+check "a broken link in routines/ fails" 1 "$(verdict "$fx")"
+
 # --- 3b. record bundles: a dated directory carrying the record's artifacts ---
 # The shape exists so a research or design session's throwaway scripts have a
 # home that is not the repo's runtime scripts/ directory. The date on the

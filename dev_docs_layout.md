@@ -54,6 +54,7 @@ notes.
 | ---------------------- | ---------------------------------------------------------- | --------- | -------------------------------------------- |
 | `dev_docs/README.md`   | the index: which directories this repo has, and exceptions | live      | this file, below                             |
 | `dev_docs/<topic>.md`  | conventions and runbooks                                   | live      | this file, below                             |
+| `dev_docs/routines/`   | prompts and runbooks for unattended scheduled jobs         | live      | this file, below                             |
 | `dev_docs/designs/`    | proposals for changes not yet made                         | transient | `designs/README.md`                          |
 | `dev_docs/decisions/`  | why a choice was made and what would reopen it             | record    | `decisions/README.md`                        |
 | `dev_docs/research/`   | evidence gathered to answer a question                     | record    | `research/README.md`                         |
@@ -78,6 +79,15 @@ repeating them.
 A convention may cite the decision records that support it, and usually does
 not need to: the decisions are discoverable by date and topic when someone
 revisits one. A reader following the convention never has to open them.
+
+### `dev_docs/routines/`: prompts for unattended jobs
+
+The runbook a scheduled job follows: a cloud routine, a cron or systemd job
+running `claude -p`, a nightly pass. Each is `<slug>.md`, undated, kept
+current, the same as a convention. They get their own directory because a
+scheduler outside the repo names each file's path, so a routine is read by a
+job rather than by a person, and moving one breaks that job without any check
+failing. No subdirectories and no `INDEX.md`.
 
 ### `dev_docs/tasks/`: tooling-owned scaffolding
 
@@ -257,7 +267,8 @@ docs of its own has no `dev_docs/`.
    what its section allows; that no unchecked checkbox sits outside
    `dev_docs/tasks/*_plan/`; that every entry in a record or design directory
    is `YYYY-MM-DD-<slug>.md`, a `YYYY-MM-DD-<slug>/` bundle, `README.md`, or
-   the generated `INDEX.md`;
+   the generated `INDEX.md`; that every entry in `dev_docs/routines/` is an
+   undated `<slug>.md` or `README.md`;
    that a bundle holds a `README.md` record and nothing outside `references/`,
    with no flat `YYYY-MM-DD-<slug>.md` beside a bundle of the same name;
    that a record's `created` matches its date; that a decision has a
