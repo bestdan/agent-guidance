@@ -107,17 +107,26 @@ when either is true:
 
 - **The machine says to skip it.** The `AGENT_GUIDANCE_CONSULT_SKIP` environment
   variable lists model lines this machine cannot or must not use, separated by
-  commas (`fable`, `astra`). It is the only way to rule out a model that the
-  `Agent` tool still offers but cannot run, or that runs where it should not.
+  commas (`fable`, `astra`). Read it with `printenv AGENT_GUIDANCE_CONSULT_SKIP`
+  before picking; unset or empty (`printenv` exits 1 and prints nothing) skips
+  nothing. It is the only way to rule out a model that the `Agent` tool still
+  offers but cannot run, or that runs where it should not.
 - **Nothing here dispatches to it.** A Codex row needs instructions for running
-  Codex non-interactively. If yours carry none, skip it.
+  Codex non-interactively, and a Codex model of the row's own line (see "To
+  Codex"). Skip it when either is missing.
 
-Above your own row with nothing usable, pass your own model. Never pass a lower
+With nothing usable above your own row, pass your own model. Never pass a lower
 row — a weaker consultant's agreement is not a second opinion.
 
-If the dispatch fails (an error, not an answer you dislike), move one usable row
-down and dispatch again, stopping at your own. Say in the report (step 5) which
-model answered and why it was not the first pick.
+If the dispatch fails (an error, not an answer you dislike), try the next
+usable row above the one that failed; when nothing above it is usable, move
+down one usable row at a time, stopping at your own. If the dispatch to your
+own model fails too, the consult has failed: never try a lower row. A decision
+headed to the user then goes to them without a verdict, and one that was your
+own call stays yours, reported as unconsulted.
+
+Whenever the next row above yours did not answer, say in the report (step 5)
+which model did, and name each row passed over with its reason.
 
 ### To a Claude model
 
@@ -135,20 +144,24 @@ Agent(
 The consult has to keep the three properties the consultant agent gives it:
 a fresh context, no writes, and the return format step 4 reads. So:
 
-- **The prompt** is the body of `agents/consultant.md` in this plugin, without
-  its front matter, followed by the brief. Those instructions carry the
+- **The prompt** is the body of `${CLAUDE_PLUGIN_ROOT}/agents/consultant.md`,
+  without its front matter, followed by the brief. Those instructions carry the
   confidence anchors and the return format, so step 4 works unchanged.
 - **A new, non-interactive session**, not a resume of one that has seen the
   conversation, and one that leaves no session behind.
 - **A read-only sandbox.** The consultant's instructions forbid writes; the
   sandbox enforces it, where the `Agent` tool's subagent can only promise.
 - **The machine's own Codex default model.** The row ranks OpenAI's Astra
-  line, so the machine's Codex model has to belong to it. Where it does not, skip
-  the row.
+  line, so the machine's Codex model has to belong to it. Find out which model
+  that is from what the machine gives you: its instructions for running Codex,
+  or Codex's own configuration. Skip the row when you cannot tell, or when it is
+  not an Astra model.
 
 How to run Codex that way (the command, its flags, timeouts, which model ids
 the account accepts) is machine-local: follow your own instructions for it.
 This plugin names none, because they change with the CLI and the account.
+`${CLAUDE_PLUGIN_ROOT}` is the plugin's installed directory; under
+`--plugin-dir` it is the checkout itself.
 
 ## 4. Act on each verdict
 
@@ -202,9 +215,10 @@ asked. In the reply:
 - **Needs your call:** each remaining question, carrying your pick, the
   consultant's pick and confidence, and the crux.
 
-- **Which model answered**, when it was not the first row you picked, and
-  why: skipped by `AGENT_GUIDANCE_CONSULT_SKIP`, no way to dispatch to it, or
-  a failed dispatch.
+- **Which model answered**, when it was not the next row above yours, and why
+  each row passed over was: named in
+  `AGENT_GUIDANCE_CONSULT_SKIP`, nothing here dispatches to it, or its dispatch
+  failed.
 
 Agreement under 60% is weak agreement; say so rather than presenting it as
 confirmation. Keep the consultant's full answer out of the reply unless the
