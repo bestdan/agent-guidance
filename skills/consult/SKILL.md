@@ -88,20 +88,67 @@ Verified by me: nothing beyond the file names. Treat the rest as claims.
 
 ## 3. Pick the model: same tier or higher
 
-Read your own model from your system prompt and pass the `model` override. If
-it names more than one model, the line giving your exact model ID wins. The
-tiers, lowest to highest: `haiku`, `sonnet`, `opus`, `fable`. Pass the next
-tier up when there is one; at the top tier, pass your own. Never pass a lower
-tier — a weaker consultant's agreement is not a second opinion.
+Read your own model from your system prompt. If it names more than one model,
+the line giving your exact model ID wins. Then walk this ranking, which spans
+providers. Each row is a model line, not a version, so a release on either side
+does not make it stale; edit this table, and only this table, when the order
+changes.
+
+| Rank, lowest first | Model line | Provider | Dispatched through        |
+| ------------------ | ---------- | -------- | ------------------------- |
+| 1                  | `haiku`    | Claude   | the `Agent` tool          |
+| 2                  | `sonnet`   | Claude   | the `Agent` tool          |
+| 3                  | `opus`     | Claude   | the `Agent` tool          |
+| 4                  | `astra`    | OpenAI   | Codex, as "To Codex" says |
+| 5                  | `fable`    | Claude   | the `Agent` tool          |
+
+Pick the next row above your own that this machine can use, and skip a row
+when either is true:
+
+- **The machine says to skip it.** The `AGENT_GUIDANCE_CONSULT_SKIP` environment
+  variable lists model lines this machine cannot or must not use, separated by
+  commas (`fable`, `astra`). It is the only way to rule out a model that the
+  `Agent` tool still offers but cannot run, or that runs where it should not.
+- **Nothing here dispatches to it.** A Codex row needs instructions for running
+  Codex non-interactively. If yours carry none, skip it.
+
+Above your own row with nothing usable, pass your own model. Never pass a lower
+row — a weaker consultant's agreement is not a second opinion.
+
+If the dispatch fails (an error, not an answer you dislike), move one usable row
+down and dispatch again, stopping at your own. Say in the report (step 5) which
+model answered and why it was not the first pick.
+
+### To a Claude model
 
 ```
 Agent(
   subagent_type: "agent-guidance:consultant",
-  model: "<same tier or higher>",
+  model: "<the pick>",
   description: "Consult on <decisions>",
   prompt: "<the brief>",
 )
 ```
+
+### To Codex
+
+The consult has to keep the three properties the consultant agent gives it:
+a fresh context, no writes, and the return format step 4 reads. So:
+
+- **The prompt** is the body of `agents/consultant.md` in this plugin, without
+  its front matter, followed by the brief. Those instructions carry the
+  confidence anchors and the return format, so step 4 works unchanged.
+- **A new, non-interactive session**, not a resume of one that has seen the
+  conversation, and one that leaves no session behind.
+- **A read-only sandbox.** The consultant's instructions forbid writes; the
+  sandbox enforces it, where the `Agent` tool's subagent can only promise.
+- **The machine's own Codex default model.** The row ranks OpenAI's Astra
+  line, so the machine's Codex model has to belong to it. Where it does not, skip
+  the row.
+
+How to run Codex that way (the command, its flags, timeouts, which model ids
+the account accepts) is machine-local: follow your own instructions for it.
+This plugin names none, because they change with the CLI and the account.
 
 ## 4. Act on each verdict
 
@@ -154,6 +201,10 @@ asked. In the reply:
   matters.
 - **Needs your call:** each remaining question, carrying your pick, the
   consultant's pick and confidence, and the crux.
+
+- **Which model answered**, when it was not the first row you picked, and
+  why: skipped by `AGENT_GUIDANCE_CONSULT_SKIP`, no way to dispatch to it, or
+  a failed dispatch.
 
 Agreement under 60% is weak agreement; say so rather than presenting it as
 confirmation. Keep the consultant's full answer out of the reply unless the
