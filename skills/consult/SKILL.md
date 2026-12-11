@@ -108,22 +108,29 @@ when either is true:
 - **The machine says to skip it.** The `AGENT_GUIDANCE_CONSULT_SKIP` environment
   variable lists model lines this machine cannot or must not use, separated by
   commas (`fable`, `astra`). Read it with `printenv AGENT_GUIDANCE_CONSULT_SKIP`
-  before picking; unset or empty (`printenv` exits 1 and prints nothing) skips
-  nothing. It is the only way to rule out a model that the `Agent` tool still
-  offers but cannot run, or that runs where it should not.
+  before picking. Unset (`printenv` exits 1) or set but empty (it exits 0 and
+  prints a blank line) skips nothing. It is the only way to rule out a model
+  that the `Agent` tool still offers but cannot run, or that runs where it
+  should not.
 - **Nothing here dispatches to it.** A Codex row needs instructions for running
   Codex non-interactively, and a Codex model of the row's own line (see "To
   Codex"). Skip it when either is missing.
 
-With nothing usable above your own row, pass your own model. Never pass a lower
+With nothing usable above your own row, pass your own model, unless
+`AGENT_GUIDANCE_CONSULT_SKIP` lists your own line too: then the consult cannot
+run, as when a dispatch to your own model fails (below). Never pass a lower
 row — a weaker consultant's agreement is not a second opinion.
 
-If the dispatch fails (an error, not an answer you dislike), try the next
-usable row above the one that failed; when nothing above it is usable, move
-down one usable row at a time, stopping at your own. If the dispatch to your
-own model fails too, the consult has failed: never try a lower row. A decision
-headed to the user then goes to them without a verdict, and one that was your
-own call stays yours, reported as unconsulted.
+If the dispatch fails, try the next usable row above the one that failed; when
+nothing above it is usable, pass your own model if it is not listed. If the
+dispatch to your own model fails too, or it is listed, the consult has failed:
+never try a lower row. A decision headed to the user then goes to them without
+a verdict, and one that was your own call stays yours, reported as
+unconsulted.
+
+A dispatch fails on an error, or on a reply that lacks a **Verdict** or a
+**Confidence** for any decision in the brief, judged on format alone. An answer
+you dislike is not a failure.
 
 Whenever the next row above yours did not answer, say in the report (step 5)
 which model did, and name each row passed over with its reason.
@@ -151,11 +158,12 @@ a fresh context, no writes, and the return format step 4 reads. So:
   conversation, and one that leaves no session behind.
 - **A read-only sandbox.** The consultant's instructions forbid writes; the
   sandbox enforces it, where the `Agent` tool's subagent can only promise.
-- **The machine's own Codex default model.** The row ranks OpenAI's Astra
-  line, so the machine's Codex model has to belong to it. Find out which model
-  that is from what the machine gives you: its instructions for running Codex,
-  or Codex's own configuration. Skip the row when you cannot tell, or when it is
-  not an Astra model.
+
+The model is the machine's own Codex default, and the row ranks OpenAI's Astra
+line, so that default has to belong to it. Find out which model it is from
+what the machine gives you: its instructions for running Codex, or Codex's own
+configuration. Skip the row when you cannot tell, or when it is not an Astra
+model.
 
 How to run Codex that way (the command, its flags, timeouts, which model ids
 the account accepts) is machine-local: follow your own instructions for it.
@@ -214,11 +222,10 @@ asked. In the reply:
   matters.
 - **Needs your call:** each remaining question, carrying your pick, the
   consultant's pick and confidence, and the crux.
-
 - **Which model answered**, when it was not the next row above yours, and why
-  each row passed over was: named in
-  `AGENT_GUIDANCE_CONSULT_SKIP`, nothing here dispatches to it, or its dispatch
-  failed.
+  each row passed over was: named in `AGENT_GUIDANCE_CONSULT_SKIP`, no
+  instructions on this machine for running Codex, the machine's Codex model is
+  not an Astra model, or its dispatch failed.
 
 Agreement under 60% is weak agreement; say so rather than presenting it as
 confirmation. Keep the consultant's full answer out of the reply unless the
