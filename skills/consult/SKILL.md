@@ -94,13 +94,13 @@ providers. Each row is a model line, not a version, so a release on either side
 does not make it stale; edit this table, and only this table, when the order
 changes.
 
-| Rank, lowest first | Model line | Provider | Dispatched through        |
-| ------------------ | ---------- | -------- | ------------------------- |
-| 1                  | `haiku`    | Claude   | the `Agent` tool          |
-| 2                  | `sonnet`   | Claude   | the `Agent` tool          |
-| 3                  | `opus`     | Claude   | the `Agent` tool          |
-| 4                  | `astra`    | OpenAI   | Codex, as "To Codex" says |
-| 5                  | `fable`    | Claude   | the `Agent` tool          |
+| Rank, highest first | Model line | Provider | Dispatched through        |
+| ------------------- | ---------- | -------- | ------------------------- |
+| 5                   | `fable`    | Claude   | the `Agent` tool          |
+| 4                   | `astra`    | OpenAI   | Codex, as "To Codex" says |
+| 3                   | `opus`     | Claude   | the `Agent` tool          |
+| 2                   | `sonnet`   | Claude   | the `Agent` tool          |
+| 1                   | `haiku`    | Claude   | the `Agent` tool          |
 
 Pick the next row above your own that this machine can use, and skip a row
 when either is true:
@@ -113,19 +113,23 @@ when either is true:
   cannot run, or that runs where it should not. "Adding to the skip list"
   below says when a row goes on it.
 - **Nothing here dispatches to it.** A Codex row needs instructions for running
-  Codex non-interactively, and a Codex model of the row's own line (see "To
-  Codex"). Skip it when either is missing.
+  Codex non-interactively, a way to run it as "To Codex" requires (read-only,
+  in a fresh session), and a Codex model of the row's own line. Skip it when
+  any of these is missing.
 
 With nothing usable above your own row, pass your own model, unless the skip
-list names your own line too: then the consult cannot
-run, as when a dispatch to your own model fails (below). Never pass a lower
-row — a weaker consultant's agreement is not a second opinion.
+list names your own line too: then the consult has failed (below). Never pass
+a lower row — a weaker consultant's agreement is not a second opinion.
 
-If the dispatch fails, try the next usable row above the one that failed; when
-nothing above it is usable, pass your own model if it is not listed. If the
-dispatch to your own model fails too, or it is listed, the consult has failed:
-never try a lower row. A decision headed to the user then goes to them without
-a verdict, and one that was your own call stays yours, reported as
+If the dispatch fails, go on in this order:
+
+1. The next usable row above the one that failed.
+2. Your own model, unless the skip list names your own line or that is the
+   dispatch that failed.
+3. Otherwise the consult has failed: never try a lower row.
+
+When the consult has failed, a decision headed to the user goes to them
+without a verdict, and one that was your own call stays yours, reported as
 unconsulted.
 
 A dispatch fails on an error, or on a reply that lacks a **Verdict** or a
@@ -142,13 +146,14 @@ or machine may not use it, will be refused the same way next time. A timeout,
 a rate limit, an overload, a network error or a malformed reply can pass, so
 none of those puts a row on the list.
 
-After a refusal, finish the consult on the next row first, then offer to add
-the refused line. With the user present, ask once, quoting the error:
+After a refusal, let the fallback above run first, then offer to add the
+refused line. With the user present, ask once per refused line in a session,
+quoting the error, and let a no stand for the rest of the session:
 "`fable` was refused here (<error>). Add it to this machine's consult skip
-list?" On yes, append the line to the file, creating the file and its
-directory if they are missing. It takes effect at the next consult, with no
-restart. In an unattended run, write nothing: put the offer in the report
-instead, with the line to add. Removing a line undoes it.
+list?" On yes, add the line to the file on a line of its own, creating the
+file and its directory if they are missing. It takes effect at the next
+consult, with no restart. In an unattended run, write nothing: put the offer in
+the report instead, with the line to add. Removing a line undoes it.
 
 ### To a Claude model
 
@@ -174,11 +179,11 @@ a fresh context, no writes, and the return format step 4 reads. So:
 - **A read-only sandbox.** The consultant's instructions forbid writes; the
   sandbox enforces it, where the `Agent` tool's subagent can only promise.
 
-The model is the machine's own Codex default, and the row ranks OpenAI's Astra
-line, so that default has to belong to it. Find out which model it is from
-what the machine gives you: its instructions for running Codex, or Codex's own
-configuration. Skip the row when you cannot tell, or when it is not an Astra
-model.
+The row ranks OpenAI's Astra line, so the model has to belong to it: the
+machine's Codex default, or an Astra model id that the machine's instructions
+for running Codex or Codex's own configuration name. Never pass an id you
+recall or guess. Skip the row when you cannot tell, or when the machine offers
+no Astra model.
 
 How to run Codex that way (the command, its flags, timeouts, which model ids
 the account accepts) is machine-local: follow your own instructions for it.
@@ -239,9 +244,10 @@ asked. In the reply:
   consultant's pick and confidence, and the crux.
 - **Which model answered**, when it was not the next row above yours, and why
   each row passed over was: on the machine's skip list, no instructions on
-  this machine for running Codex, the machine's Codex model is not an Astra
-  model, or its dispatch failed (say which way, and whether the row was added
-  to the skip list).
+  this machine for running Codex, no way here to run Codex read-only in a
+  fresh session, the machine offers no Astra model for Codex, or its dispatch
+  failed (say which way, and whether the row was added to the skip list,
+  offered for it, or declined).
 
 Agreement under 60% is weak agreement; say so rather than presenting it as
 confirmation. Keep the consultant's full answer out of the reply unless the
