@@ -57,20 +57,20 @@ def verdict(text, env=None, **extra):
 # The incident behind the hook: a reply listing what broke, every reference in
 # it bare, so the user could open none of them.
 incident = """- The Codex sync changed in #1179 and dropped portable.md.
-- The rule itself came in bestdan/agent-guidance#135.
+- The rule itself came in PR bestdan/agent-guidance#135.
 - The follow-up is PRE-1056.
 
 | PR | What |
 | -- | ---- |
 | #1330 | dashboard links |"""
 check("the incident reply blocks", "block", verdict(incident))
-linked = """- The Codex sync changed in [#1179](https://github.com/o/r/pull/1179).
-- The rule came in [agent-guidance #135](https://github.com/o/a/pull/135).
+linked = """- The Codex sync changed in [PR #1179](https://github.com/o/r/pull/1179).
+- The rule came in [agent-guidance PR #135](https://github.com/o/a/pull/135).
 - The follow-up is [PRE-1056](https://linear.app/x/issue/PRE-1056).
 
 | PR | What |
 | -- | ---- |
-| [#1330](https://github.com/o/w/pull/1330) | dashboard links |"""
+| [PR #1330](https://github.com/o/w/pull/1330) | dashboard links |"""
 check("the incident with every reference linked is quiet", "quiet",
       verdict(linked))
 
@@ -95,8 +95,8 @@ def repo(url):
 gh = repo("git@github.com:me/here.git")
 trackers = {"AGENT_GUIDANCE_TRACKER_URLS": "PRE=https://linear.app/t/issue/{key}"}
 check("owner/repo#NN is linked on screen, and quiet", "quiet",
-      verdict("See bestdan/x#42 first."))
-check("a bare #NN in a GitHub repo is quiet", "quiet", verdict("Merged #42.", cwd=gh))
+      verdict("See PR bestdan/x#42 first."))
+check("a bare #NN in a GitHub repo is quiet", "quiet", verdict("Merged PR #42.", cwd=gh))
 check("a bare #NN blocks when the reply names another repo", "block",
       verdict("Merged #42, after o/x#17.", cwd=gh))
 check("a bare #NN blocks when another repo's URL is in code ticks", "block",
@@ -104,7 +104,7 @@ check("a bare #NN blocks when another repo's URL is in code ticks", "block",
 check("a path with an extension and a numeric anchor blocks", "block",
       verdict("Read docs/guide.md#12.", cwd=gh))
 check("the origin repo in other casing does not make #NN block", "quiet",
-      verdict("See ME/Here#15 and #42.", cwd=gh))
+      verdict("See issues ME/Here#15 and #42.", cwd=gh))
 check("a configured tracker key is quiet", "quiet",
       verdict("Filed PRE-9.", env=trackers))
 check("an unconfigured tracker key still blocks", "block",
@@ -123,8 +123,8 @@ check("an autolink is quiet", "quiet",
 check("a URL fragment is quiet", "quiet",
       verdict("Read https://example.com/page#12 now."))
 check("a code span is quiet", "quiet", verdict("Run `gh pr view #42` now."))
-check("a fenced block is quiet", "quiet",
-      verdict("Log:\n\n```\n009bcb9 test: fix [#1514] (#1515)\n```"))
+check("a fenced block tagged console is quiet", "quiet",
+      verdict("Log:\n\n```console\n009bcb9 test: fix [#1514] (#1515)\n```"))
 check("a blockquote is quiet", "quiet", verdict("You wrote:\n\n> fix #42"))
 check("an HTML entity is quiet", "quiet", verdict("A &#123; entity."))
 check("a # after a word is quiet", "quiet", verdict("Written in C#10, see red#99."))
@@ -140,6 +140,49 @@ check("a standard name is quiet", "quiet",
 check("a standard name that reaches replies is quiet", "quiet",
       verdict("Encode MPEG-4 with IEEE-754 floats on DDR-5."))
 check("a quarter is quiet", "quiet", verdict("Due Q1-2026."))
+
+# The kind check. Issues and PRs share one number sequence, so a `#NN` has to
+# say which it is, even where link-refs.sh links it on screen. The incident: a
+# milestone status reply whose tree mixed issues and PRs as bare numbers.
+tree = """Nothing is unblocked.
+
+```
+issue #1609 done
+  └─ issue #1612 in progress   ← #1624
+```"""
+check("an unkinded #NN in a GitHub repo blocks, though it is linked", "block",
+      verdict("Merged #42.", cwd=gh))
+check("an unkinded number in an untagged diagram blocks", "block",
+      verdict(tree, cwd=gh))
+check("the same diagram with every kind named is quiet", "quiet",
+      verdict(tree.replace("← #1624", "← PR #1624"), cwd=gh))
+check("a text-tagged diagram is checked too", "block",
+      verdict("```text\n#1612 open\n```", cwd=gh))
+check("a console fence is output, and skipped", "quiet",
+      verdict("```console\n$ git log\nfix [#1514] (#1515)\n```", cwd=gh))
+check("link text without a kind blocks", "block",
+      verdict("See [#42](https://github.com/me/here/pull/42).", cwd=gh))
+check("a table cell without a kind blocks", "block",
+      verdict("| PR |\n|-|\n| #42 |", cwd=gh))
+check("issue, PR, pull request and plurals are kinds", "quiet",
+      verdict("Issue #12, pull request #13, PRs #14 and #15, issues #16, #17, "
+              "or #18.", cwd=gh))
+check("a closing keyword names the kind", "quiet",
+      verdict("The body says Closes #12.", cwd=gh))
+check("a list breaks at a word that is not a join", "block",
+      verdict("Issue #12 waits on #13.", cwd=gh))
+check("a kind word earlier in the line does not carry", "block",
+      verdict("The issue is that #12 broke.", cwd=gh))
+code, body = fire({"hook_event_name": "Stop", "stop_hook_active": False,
+                   "last_assistant_message": tree, "cwd": gh})
+kind_reason = (body or {}).get("reason", "")
+check("the kind reason names the unkinded reference and only it", True,
+      "#1624" in kind_reason and "#1609" not in kind_reason)
+check("the kind reason names its rule", True,
+      "name the kind of every GitHub reference" in kind_reason)
+with open(os.path.join(root, "portable.md")) as fh:
+    check("portable.md carries the rule the kind reason names", True,
+          "name the kind of every github reference" in fh.read().lower())
 
 # The loop guard. On the continuation a block forces, stop_hook_active is true,
 # and a reply that still has a reference it cannot link must not block again.

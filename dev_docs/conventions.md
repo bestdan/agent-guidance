@@ -119,6 +119,18 @@ point at the wrong repo. It shares the tracker-key
 pattern with the comment check in `hooks/prose-context.sh` through
 `hooks/tracker_keys.py`, so the two cannot disagree about what a key is.
 
+The same hook reports a GitHub reference that does not say whether it is an
+issue or a PR, through `unkinded` in `hooks/ref_links.py`. GitHub numbers both
+from one sequence, and the link `link-refs.sh` adds on screen still shows only
+the number, so linking does not settle it. A reference counts as kinded when
+the word right before it is a kind (`PR`, `issue`, `pull request`, a plural,
+or a closing keyword such as `Closes`), or when it follows a kinded one across
+a list join (a comma, `and` or `or`). A link counts by its text. The check reads
+prose and the lines of a fence with no language or tagged `text`, because a
+plain-text diagram is where a list of issues and PRs most often loses the
+distinction. A fence tagged `console`, `log` or a language holds output copied
+as it stands, and is skipped.
+
 `hooks/handoff-inline.sh` reports a handoff pasted into the reply instead of
 written to a file: a fenced block or blockquote of more than three lines that
 addresses an agent picking up work. It rides the same event and block-once

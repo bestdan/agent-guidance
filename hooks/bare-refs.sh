@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Stop hook. Reports a PR, issue or ticket reference the reply left bare.
 # `portable.md`: "In a reply to me, make every reference I may open a link I
-# can click."
+# can click." It also reports a GitHub reference with no kind word before it,
+# for the `portable.md` bullet "Name the kind of every GitHub reference": issues
+# and PRs share one number sequence. `unkinded` in ref_links.py decides what
+# counts, and reads plain-text fences too, where diagrams live.
 #
 # What it catches, in bare-refs.py beside this file: `#543` and
 # `owner/repo#543` with two digits or more, and a tracker key such as `ABC-142`

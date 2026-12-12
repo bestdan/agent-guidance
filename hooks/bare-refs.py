@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Reports a PR, issue or ticket reference left bare in a reply. Run by
+"""Reports a PR, issue or ticket reference left bare in a reply, and a GitHub
+reference that does not say whether it is an issue or a PR. Run by
 hooks/bare-refs.sh.
 
 Reads the Stop payload from PAYLOAD, finds the text of the turn that just
@@ -12,7 +13,7 @@ import os
 import sys
 
 from ref_links import (names_other_repo, open_segments, origin_repo, prose_lines,
-                       references, tracker_sites, url_for)
+                       references, tracker_sites, unkinded, url_for)
 from stop_turn import turn_text
 
 
@@ -30,6 +31,11 @@ def findings(text, resolve=None):
                 seen.add(ref)
                 if resolve is None or resolve(ref) is None:
                     yield ref
+
+
+def listed(refs):
+    """refs as a short list for a block reason."""
+    return ", ".join(refs[:8]) + (" and more" if len(refs) > 8 else "")
 
 
 def main():
@@ -50,29 +56,47 @@ def main():
     foreign = names_other_repo(text, origin)
     sites = tracker_sites()
     found = list(findings(text, lambda ref: url_for(ref, origin, foreign, sites)))
-    if not found:
+    # The kind check is separate: link-refs.sh links a bare `#NN` on screen,
+    # but the link text it shows is still only the number.
+    kindless = list(unkinded(text))
+    if not found and not kindless:
         return
-    shown = ", ".join(found[:8]) + (" and more" if len(found) > 8 else "")
-    reason = (
-        "That reply names " + shown + " without a link, so the user cannot "
-        "open them. Re-issue the reply with each reference as a markdown "
-        "link, the reference as the link text: "
-        "`[PR #543](https://github.com/<owner>/<repo>/pull/543)`. Build a "
-        "GitHub URL from the repo's `origin` remote and a tracker URL from "
-        "the site the machine-local guidance names; never guess a host. Say "
-        "that the earlier version is replaced. If a reference has no URL you "
-        "can get, leave it bare and say so in one line. If a match is not a "
-        "reference at all, a hex colour such as #123456 or a code "
-        "identifier, say so in one line instead of re-issuing, and write such "
-        "values in code ticks from now on: code spans are skipped. The rule "
-        "is the `make every reference I may open a link I can click` bullet "
-        "in portable.md."
-    )
+    reasons = []
+    if found:
+        reasons.append(
+            "That reply names " + listed(found) + " without a link, so the "
+            "user cannot open them. Re-issue the reply with each reference as "
+            "a markdown link, the reference as the link text: "
+            "`[PR #543](https://github.com/<owner>/<repo>/pull/543)`. Build a "
+            "GitHub URL from the repo's `origin` remote and a tracker URL from "
+            "the site the machine-local guidance names; never guess a host. "
+            "If a reference has no URL you can get, leave it bare and say so "
+            "in one line. If a match is not a reference at all, a hex colour "
+            "such as #123456 or a code identifier, say so in one line instead "
+            "of re-issuing, and write such values in code ticks from now on: "
+            "code spans are skipped. The rule is the `make every reference I "
+            "may open a link I can click` bullet in portable.md."
+        )
+    if kindless:
+        reasons.append(
+            "That reply names " + listed(kindless) + " without saying whether "
+            "each is a PR or an issue, and GitHub numbers both from one "
+            "sequence. Re-issue it with the kind word before every number: "
+            "`issue #1612`, `PR #1624`, `issues #1613 and #1614`, in prose, "
+            "tables, link text and plain-text diagrams alike. When you do not "
+            "know the kind, `gh api repos/<owner>/<repo>/issues/<n> --jq "
+            ".html_url` tells you: its URL has /pull/ for a PR. Verbatim "
+            "command output belongs in a fence tagged `console` or `log`, "
+            "which is skipped, and a match that is no GitHub reference at all "
+            "goes in code ticks. The rule is the `name the kind of every GitHub "
+            "reference` bullet in portable.md."
+        )
     json.dump({
         "decision": "block",
-        "reason": reason,
-        "systemMessage": "That reply left references unlinked; a linked "
-        "version follows.",
+        "reason": " ".join(reasons) + " Say that the earlier version is "
+        "replaced.",
+        "systemMessage": "That reply left references unlinked or without "
+        "their kind; a corrected version follows.",
     }, sys.stdout)
 
 
