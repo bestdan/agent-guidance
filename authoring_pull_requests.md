@@ -105,7 +105,7 @@ interchangeable.
 
 On a board running the `gh-issue` handler this is the only automatic completion path there is. A PR that omits the
 keyword leaves the issue open after the merge until someone closes it by hand. How the `workflow-skills` task skills
-treat a `gh-issue` board is documented in that repo.
+treat a `gh-issue` board is documented in `bestdan/workflow-skills`.
 
 The keyword must be the real one GitHub matches — `Closes`, `Fixes` or `Resolves`, followed by `#<n>`. A bare `#<n>`
 mention links without closing, which is correct when the PR references an issue it does not finish (a deferral, a
