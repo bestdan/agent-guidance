@@ -124,8 +124,8 @@ git_diff = ["diff --git a/portable.md b/portable.md",
             "index 1a2b3c4..5d6e7f8 100644",
             "--- a/portable.md",
             "+++ b/portable.md"] + diff_body
-# The tag alone exempts a block, so `git show` output, whose commit header and
-# indented message the untagged shape check does not accept, passes under it.
+# The tag alone exempts a block, so `git show` output, whose `commit` and
+# `Author:` lines the untagged shape check does not accept, passes under it.
 git_show = ["commit 0123456789abcdef0123456789abcdef01234567",
             "Author: A U Thor <author@example.com>",
             "",
