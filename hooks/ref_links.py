@@ -136,6 +136,78 @@ def references(segment):
     return sorted(found)
 
 
+# The kind of a GitHub reference. Issues and PRs share one number sequence, so
+# `#1612` alone does not say which it is: the word in front of it does. A
+# closing keyword names the kind too, as in `Closes #12`. KIND_WORD is tested
+# against the text right before a reference; LIST_JOIN against the text
+# between two references, so `issues #1613 and #1614` names both.
+KIND_WORD = re.compile(
+    r"\b(?:PRs?|pull\s+requests?|issues?|discussions?"
+    r"|close[sd]?|fix(?:e[sd])?|resolve[sd]?)[\s:]*$",
+    re.I,
+)
+LIST_JOIN = re.compile(r"^\s*(?:,\s*(?:(?:and|or)\s+)?|(?:and|or|&)\s+)$", re.I)
+LINK_TEXT = re.compile(r"!?\[((?:[^\[\]]|\[[^\[\]]*\])*)\]")
+# Fenced blocks whose text is read as prose: a plain-text diagram or tree
+# with no language, or one tagged as text. Command output tagged `console`,
+# `log` or a language is copied as it stands, and left alone.
+PROSE_FENCES = {"", "text", "txt"}
+
+
+def visible(line):
+    """line as a reader sees it: a link becomes its text, and a code span, an
+    autolink or a URL becomes a space, so a reference inside it is exempt."""
+    out, pos = [], 0
+    for match in PROTECTED.finditer(line):
+        out.append(line[pos:match.start()])
+        text = LINK_TEXT.match(match.group(0))
+        out.append(text.group(1) if text else " ")
+        pos = match.end()
+    out.append(line[pos:])
+    return "".join(out)
+
+
+def kind_lines(text):
+    """Yield each line a reader takes as prose: the lines prose_lines gives,
+    and the lines of a fenced block in PROSE_FENCES."""
+    scanner = Scanner()
+    fence_is_prose = False
+    for line in text.splitlines():
+        was_in_fence = scanner.in_fence
+        if scanner.is_prose(line):
+            yield line
+        elif not was_in_fence and scanner.in_fence:
+            info = line.strip()[len(scanner.opener):].strip().lower()
+            fence_is_prose = info in PROSE_FENCES
+        elif was_in_fence and scanner.in_fence and fence_is_prose:
+            yield line
+
+
+def unkinded(text):
+    """Yield each GitHub reference that text names without saying whether it
+    is a PR or an issue, once, in order. A link counts by its text, so
+    `[#12](url)` is unkinded; code spans are exempt, and so is a path with a
+    numeric anchor, which is no reference at all."""
+    seen = set()
+    for line in kind_lines(text):
+        shown = visible(line)
+        prev_end, prev_kinded = None, False
+        for match in GITHUB.finditer(shown):
+            if len(match.group(3)) < MIN_DIGITS:
+                continue
+            repo = match.group(2)
+            if repo and is_path(repo):
+                continue
+            start = match.start(1)
+            kinded = bool(KIND_WORD.search(shown[:start])) or (
+                prev_kinded and LIST_JOIN.match(shown[prev_end:start]) is not None)
+            prev_end, prev_kinded = match.end(1), kinded
+            ref = match.group(1)
+            if not kinded and ref not in seen:
+                seen.add(ref)
+                yield ref
+
+
 def is_path(repo):
     """Whether `owner/repo` is more likely a file path with an extension."""
     _, dot, ext = repo.rpartition(".")
