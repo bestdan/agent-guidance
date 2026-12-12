@@ -173,11 +173,28 @@ check("a list breaks at a word that is not a join", "block",
       verdict("Issue #12 waits on #13.", cwd=gh))
 check("a kind word earlier in the line does not carry", "block",
       verdict("The issue is that #12 broke.", cwd=gh))
+check("a one-digit reference carries its kind along a list", "quiet",
+      verdict("See issues #5 and #18, and PRs #7 and #12.", cwd=gh))
+check("a code span inside link text is still link text", "block",
+      verdict("See [`#12`](https://github.com/me/here/pull/12).", cwd=gh))
+check("a text fence with attributes is checked", "block",
+      verdict('```text title="tree"\n#42 open\n```', cwd=gh))
+check("an indented console fence is skipped", "quiet",
+      verdict("  ```console\n  fix (#42)\n  ```", cwd=gh))
+check("a tilde console fence is skipped", "quiet",
+      verdict("~~~console\nfix (#42)\n~~~", cwd=gh))
+check("a reference-style link without a kind blocks", "block",
+      verdict("See [#42][r].\n\n[r]: https://github.com/me/here/pull/42", cwd=gh))
+check("a reference-style link with a kind is quiet", "quiet",
+      verdict("See [PR #42][r].\n\n[r]: https://github.com/me/here/pull/42", cwd=gh))
+check("a blockquote is exempt from the kind check", "quiet",
+      verdict("You wrote:\n\n> see #42", cwd=gh))
 code, body = fire({"hook_event_name": "Stop", "stop_hook_active": False,
                    "last_assistant_message": tree, "cwd": gh})
 kind_reason = (body or {}).get("reason", "")
 check("the kind reason names the unkinded reference and only it", True,
-      "#1624" in kind_reason and "#1609" not in kind_reason)
+      "names #1624 without saying" in kind_reason
+      and "#1609" not in kind_reason)
 check("the kind reason names its rule", True,
       "name the kind of every GitHub reference" in kind_reason)
 with open(os.path.join(root, "portable.md")) as fh:

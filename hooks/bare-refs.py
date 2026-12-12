@@ -81,7 +81,8 @@ def main():
         reasons.append(
             "That reply names " + listed(kindless) + " without saying whether "
             "each is a PR or an issue, and GitHub numbers both from one "
-            "sequence. Re-issue it with the kind word before every number: "
+            "sequence (discussions too). Re-issue it with the kind word "
+            "before every number: "
             "`issue #1612`, `PR #1624`, `issues #1613 and #1614`, in prose, "
             "tables, link text and plain-text diagrams alike. When you do not "
             "know the kind, `gh api repos/<owner>/<repo>/issues/<n> --jq "

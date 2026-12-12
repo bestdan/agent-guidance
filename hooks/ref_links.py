@@ -156,7 +156,9 @@ PROSE_FENCES = {"", "text", "txt"}
 
 def visible(line):
     """line as a reader sees it: a link becomes its text, and a code span, an
-    autolink or a URL becomes a space, so a reference inside it is exempt."""
+    autolink or a URL becomes a space, so a reference inside it is exempt.
+    A link's text is kept whole, code spans in it included: the reader still
+    sees the number as the label they open, so `[`#12`](url)` is unkinded."""
     out, pos = [], 0
     for match in PROTECTED.finditer(line):
         out.append(line[pos:match.start()])
@@ -177,8 +179,10 @@ def kind_lines(text):
         if scanner.is_prose(line):
             yield line
         elif not was_in_fence and scanner.in_fence:
+            # The language is the first word of the info string, as in
+            # CommonMark: `text title="tree"` is a text fence.
             info = line.strip()[len(scanner.opener):].strip().lower()
-            fence_is_prose = info in PROSE_FENCES
+            fence_is_prose = (info.split() or [""])[0] in PROSE_FENCES
         elif was_in_fence and scanner.in_fence and fence_is_prose:
             yield line
 
@@ -193,15 +197,17 @@ def unkinded(text):
         shown = visible(line)
         prev_end, prev_kinded = None, False
         for match in GITHUB.finditer(shown):
-            if len(match.group(3)) < MIN_DIGITS:
-                continue
             repo = match.group(2)
             if repo and is_path(repo):
                 continue
             start = match.start(1)
             kinded = bool(KIND_WORD.search(shown[:start])) or (
                 prev_kinded and LIST_JOIN.match(shown[prev_end:start]) is not None)
+            # A one-digit reference is never reported, but it still carries
+            # its kind along a list: `issues #5 and #18` names both.
             prev_end, prev_kinded = match.end(1), kinded
+            if len(match.group(3)) < MIN_DIGITS:
+                continue
             ref = match.group(1)
             if not kinded and ref not in seen:
                 seen.add(ref)

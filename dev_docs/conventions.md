@@ -123,11 +123,11 @@ The same hook reports a GitHub reference that does not say whether it is an
 issue or a PR, through `unkinded` in `hooks/ref_links.py`. GitHub numbers both
 from one sequence, and the link `link-refs.sh` adds on screen still shows only
 the number, so linking does not settle it. A reference counts as kinded when
-the word right before it is a kind (`PR`, `issue`, `pull request`, a plural,
-or a closing keyword such as `Closes`), or when it follows a kinded one across
-a list join (a comma, `and` or `or`). A link counts by its text. The check reads
-prose and the lines of a fence with no language or tagged `text`, because a
-plain-text diagram is where a list of issues and PRs most often loses the
+the word right before it is a kind (`PR`, `issue`, `pull request`,
+`discussion`, a plural, or a closing keyword such as `Closes`), or when it
+follows a kinded one across a list join (a comma, `and` or `or`). A link counts
+by its text, code spans in it included. The check reads prose and the lines of
+a fence with no language or tagged `text` or `txt`, because a plain-text diagram is where a list of issues and PRs most often loses the
 distinction. A fence tagged `console`, `log` or a language holds output copied
 as it stands, and is skipped.
 
