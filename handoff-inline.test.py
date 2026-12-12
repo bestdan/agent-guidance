@@ -109,6 +109,68 @@ check("two short quotes split by prose are quiet", "quiet", verdict(
 check("a > line inside a fence does not open a quote", "quiet",
       verdict("```\n> pick up\n```\n> a\n> b"))
 
+# A diff of this repo's own guidance carries cue phrases on its - and + lines,
+# and is content, not a prompt.
+diff_body = [
+    "@@ -12,5 +12,5 @@",
+    " ## Handoffs",
+    "-Write the handoff and hand off the pointer.",
+    "+Write the handoff to a file, then hand off a one-line pointer.",
+    " The next agent can pick it up from there.",
+    "-Read <path> and follow it.",
+    "+Read <absolute path> and follow it.",
+]
+git_diff = ["diff --git a/portable.md b/portable.md",
+            "index 1a2b3c4..5d6e7f8 100644",
+            "--- a/portable.md",
+            "+++ b/portable.md"] + diff_body
+# The tag alone exempts a block, so `git show` output, whose `commit` and
+# `Author:` lines the untagged shape check does not accept, passes under it.
+git_show = ["commit 0123456789abcdef0123456789abcdef01234567",
+            "Author: A U Thor <author@example.com>",
+            "",
+            "    docs: say where a handoff goes",
+            ""] + git_diff
+for tag in ("diff", "patch", "Diff"):
+    check("a %s-tagged git show with a cue is quiet" % tag, "quiet",
+          verdict("\n".join(["```" + tag] + git_show + ["```"])))
+check("an untagged unified-diff code block with a cue is quiet", "quiet",
+      verdict("\n".join(["```"] + diff_body + ["```"])))
+check("untagged git diff output with headers and a cue is quiet", "quiet",
+      verdict("\n".join(["```"] + git_diff + ["```"])))
+check("untagged git show output with a cue still blocks", "block",
+      verdict("\n".join(["```"] + git_show + ["```"])))
+# A header is matched by its shape, not its first word, so a prompt line that
+# only starts like one keeps the block from reading as a diff.
+check("a prompt line that starts like a git header still blocks", "block",
+      verdict("\n".join(["```", "index of the work to pick up:"]
+                        + diff_body[1:] + ["```"])))
+# Either a hunk header or a removal-addition pair marks the shape; a block of
+# additions alone is not a diff.
+check("an untagged hunk with no removal is quiet", "quiet", verdict("\n".join(
+    ["```"] + [ln for ln in diff_body if not ln.startswith("-")] + ["```"])))
+check("an untagged removal and addition with no hunk header is quiet", "quiet",
+      verdict("\n".join(["```"] + diff_body[1:] + ["```"])))
+check("an untagged block of additions alone still blocks", "block",
+      verdict("\n".join(["```"] + [ln for ln in diff_body if ln.startswith("+")]
+                        + ["+You are picking up the work.", "+Then follow it.",
+                           "```"])))
+check("an indented diff inside a list item is quiet", "quiet",
+      verdict("\n".join(["1. The change:", "", "   ```"]
+                        + ["   " + ln for ln in diff_body] + ["   ```"])))
+# The same cue text without the diff shape is still a pasted prompt, and a
+# prompt written as a bullet list is not a diff for starting with `-`.
+check("the diff's cue text as plain lines still blocks", "block",
+      verdict("\n".join(["```"] + [ln[1:] for ln in diff_body[1:]] + ["```"])))
+check("a bulleted prompt in a fence still blocks", "block", verdict("\n".join([
+    "```",
+    "- You are picking up the kindle chapter.",
+    "- Enter the worktree at $HOME/src/worktrees/ai-scifi/kindle.",
+    "  - run `just build` first",
+    "- Draft scene 3 and open a draft PR.",
+    "```",
+])))
+
 check("stop_hook_active silences it", "quiet",
       verdict(incident, stop_hook_active=True))
 
