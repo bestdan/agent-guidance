@@ -105,19 +105,19 @@ changes.
 Pick the next row above your own that this machine can use, and skip a row
 when either is true:
 
-- **The machine says to skip it.** The `AGENT_GUIDANCE_CONSULT_SKIP` environment
-  variable lists model lines this machine cannot or must not use, separated by
-  commas (`fable`, `astra`). Read it with `printenv AGENT_GUIDANCE_CONSULT_SKIP`
-  before picking. Unset (`printenv` exits 1) or set but empty (it exits 0 and
-  prints a blank line) skips nothing. It is the only way to rule out a model
-  that the `Agent` tool still offers but cannot run, or that runs where it
-  should not.
+- **It is on the machine's skip list.** The file
+  `$HOME/.config/agent-guidance/consult-skip` lists model lines this machine
+  cannot or must not use, one per line (`fable`, `astra`); blank lines are
+  ignored. Read it before picking. A missing or empty file skips nothing. It is
+  the only way to rule out a model that the `Agent` tool still offers but
+  cannot run, or that runs where it should not. "Adding to the skip list"
+  below says when a row goes on it.
 - **Nothing here dispatches to it.** A Codex row needs instructions for running
   Codex non-interactively, and a Codex model of the row's own line (see "To
   Codex"). Skip it when either is missing.
 
-With nothing usable above your own row, pass your own model, unless
-`AGENT_GUIDANCE_CONSULT_SKIP` lists your own line too: then the consult cannot
+With nothing usable above your own row, pass your own model, unless the skip
+list names your own line too: then the consult cannot
 run, as when a dispatch to your own model fails (below). Never pass a lower
 row — a weaker consultant's agreement is not a second opinion.
 
@@ -134,6 +134,21 @@ you dislike is not a failure.
 
 Whenever the next row above yours did not answer, say in the report (step 5)
 which model did, and name each row passed over with its reason.
+
+### Adding to the skip list
+
+A dispatch refused because the model does not exist, or because this account
+or machine may not use it, will be refused the same way next time. A timeout,
+a rate limit, an overload, a network error or a malformed reply can pass, so
+none of those puts a row on the list.
+
+After a refusal, finish the consult on the next row first, then offer to add
+the refused line. With the user present, ask once, quoting the error:
+"`fable` was refused here (<error>). Add it to this machine's consult skip
+list?" On yes, append the line to the file, creating the file and its
+directory if they are missing. It takes effect at the next consult, with no
+restart. In an unattended run, write nothing: put the offer in the report
+instead, with the line to add. Removing a line undoes it.
 
 ### To a Claude model
 
@@ -223,9 +238,10 @@ asked. In the reply:
 - **Needs your call:** each remaining question, carrying your pick, the
   consultant's pick and confidence, and the crux.
 - **Which model answered**, when it was not the next row above yours, and why
-  each row passed over was: named in `AGENT_GUIDANCE_CONSULT_SKIP`, no
-  instructions on this machine for running Codex, the machine's Codex model is
-  not an Astra model, or its dispatch failed.
+  each row passed over was: on the machine's skip list, no instructions on
+  this machine for running Codex, the machine's Codex model is not an Astra
+  model, or its dispatch failed (say which way, and whether the row was added
+  to the skip list).
 
 Agreement under 60% is weak agreement; say so rather than presenting it as
 confirmation. Keep the consultant's full answer out of the reply unless the
