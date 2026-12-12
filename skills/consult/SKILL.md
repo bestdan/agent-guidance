@@ -123,9 +123,10 @@ a lower row — a weaker consultant's agreement is not a second opinion.
 
 If the dispatch fails, go on in this order:
 
-1. The next usable row above the one that failed.
-2. Your own model, unless the skip list names your own line or that is the
-   dispatch that failed.
+1. The next usable row above the one that failed that this consult has not
+   tried yet. Repeat this step while such a row remains.
+2. Your own model, unless the skip list names your own line or it has already
+   failed.
 3. Otherwise the consult has failed: never try a lower row.
 
 When the consult has failed, a decision headed to the user goes to them
@@ -180,8 +181,9 @@ a fresh context, no writes, and the return format step 4 reads. So:
   sandbox enforces it, where the `Agent` tool's subagent can only promise.
 
 The row ranks OpenAI's Astra line, so the model has to belong to it: the
-machine's Codex default, or an Astra model id that the machine's instructions
-for running Codex or Codex's own configuration name. Never pass an id you
+machine's Codex default when that default is an Astra model, or an Astra model
+id that the machine's instructions for running Codex or Codex's own
+configuration name. Never pass an id you
 recall or guess. Skip the row when you cannot tell, or when the machine offers
 no Astra model.
 
