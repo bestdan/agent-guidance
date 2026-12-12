@@ -110,7 +110,7 @@ check("a > line inside a fence does not open a quote", "quiet",
       verdict("```\n> pick up\n```\n> a\n> b"))
 
 # A diff of this repo's own guidance carries cue phrases on its - and + lines,
-# and is content, not a prompt (issue #149's side finding).
+# and is content, not a prompt.
 diff_body = [
     "@@ -12,5 +12,5 @@",
     " ## Handoffs",
@@ -120,10 +120,27 @@ diff_body = [
     "-Read <path> and follow it.",
     "+Read <absolute path> and follow it.",
 ]
-check("a diff-tagged code block with a cue is quiet", "quiet",
-      verdict("\n".join(["```diff"] + diff_body + ["```"])))
+# The tag alone exempts a block, so git's own header lines, which the untagged
+# shape check does not accept, pass under it.
+git_diff = ["diff --git a/portable.md b/portable.md",
+            "index 1a2b3c4..5d6e7f8 100644",
+            "--- a/portable.md",
+            "+++ b/portable.md"] + diff_body
+for tag in ("diff", "patch", "Diff"):
+    check("a %s-tagged git diff with a cue is quiet" % tag, "quiet",
+          verdict("\n".join(["```" + tag] + git_diff + ["```"])))
 check("an untagged unified-diff code block with a cue is quiet", "quiet",
       verdict("\n".join(["```"] + diff_body + ["```"])))
+# Either a hunk header or a removal-addition pair marks the shape; a block of
+# additions alone is not a diff.
+check("an untagged hunk with no removal is quiet", "quiet", verdict("\n".join(
+    ["```"] + [ln for ln in diff_body if not ln.startswith("-")] + ["```"])))
+check("an untagged removal and addition with no hunk header is quiet", "quiet",
+      verdict("\n".join(["```"] + diff_body[1:] + ["```"])))
+check("an untagged block of additions alone still blocks", "block",
+      verdict("\n".join(["```"] + [ln for ln in diff_body if ln.startswith("+")]
+                        + ["+You are picking up the work.", "+Then follow it.",
+                           "```"])))
 check("an indented diff inside a list item is quiet", "quiet",
       verdict("\n".join(["1. The change:", "", "   ```"]
                         + ["   " + ln for ln in diff_body] + ["   ```"])))

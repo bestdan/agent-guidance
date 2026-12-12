@@ -21,8 +21,9 @@ MAX_LINES = 3
 FENCE = re.compile(r"(`{3,}|~{3,})")
 QUOTE = re.compile(r"^\s*>")
 
-# A fence whose info string names a diff, and the line starts a unified diff
-# allows: context (space), removal, addition, hunk header, "\ No newline".
+# Info strings that mark a fenced block as a diff, and the line prefixes a
+# unified diff allows: context (space), removal, addition, hunk header, and
+# "\ No newline at end of file".
 DIFF_INFO = {"diff", "patch"}
 DIFF_LINE = re.compile(r"^(?: |-|\+|@@|\\)")
 
