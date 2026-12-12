@@ -26,6 +26,17 @@ QUOTE = re.compile(r"^\s*>")
 # "\ No newline at end of file".
 DIFF_INFO = {"diff", "patch"}
 DIFF_LINE = re.compile(r"^(?: |-|\+|@@|\\)")
+# The extended header lines `git diff` writes above each file's hunks, matched
+# by shape so a prompt line that only starts with one of these words is not one.
+GIT_HEADER = re.compile(
+    r"^(?:diff --git a/\S"
+    r"|index [0-9a-f]+\.\.[0-9a-f]+(?: [0-7]{6})?$"
+    r"|(?:new|deleted) file mode [0-7]{6}$"
+    r"|(?:old|new) mode [0-7]{6}$"
+    r"|(?:dis)?similarity index \d+%$"
+    r"|(?:rename|copy) (?:from|to) \S"
+    r"|Binary files .+ differ$)"
+)
 
 # Phrases that address another agent picking up work. A long code block or
 # quote without one is ordinary content: a log, a diff, a quoted rule.
@@ -87,11 +98,13 @@ def blocks(text):
 
 def is_diff(info, filled):
     """True for a code block tagged as a diff, or shaped as a unified diff: every
-    line a diff line, with a hunk header or both a removal and an addition. A
-    bulleted prompt starts its lines with `-` too, so that alone is not a diff.
+    line a diff line or a git header, with a hunk header or both a removal and
+    an addition. A bulleted prompt starts its lines with `-` too, so that alone
+    is not a diff.
     """
     if info in DIFF_INFO:
         return True
+    filled = [ln for ln in filled if not GIT_HEADER.match(ln)]
     if not all(DIFF_LINE.match(ln) for ln in filled):
         return False
     starts = {ln[0] for ln in filled}

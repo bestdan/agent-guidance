@@ -120,17 +120,31 @@ diff_body = [
     "-Read <path> and follow it.",
     "+Read <absolute path> and follow it.",
 ]
-# The tag alone exempts a block, so git's own header lines, which the untagged
-# shape check does not accept, pass under it.
 git_diff = ["diff --git a/portable.md b/portable.md",
             "index 1a2b3c4..5d6e7f8 100644",
             "--- a/portable.md",
             "+++ b/portable.md"] + diff_body
+# The tag alone exempts a block, so `git show` output, whose commit header and
+# indented message the untagged shape check does not accept, passes under it.
+git_show = ["commit 0123456789abcdef0123456789abcdef01234567",
+            "Author: A U Thor <author@example.com>",
+            "",
+            "    docs: say where a handoff goes",
+            ""] + git_diff
 for tag in ("diff", "patch", "Diff"):
-    check("a %s-tagged git diff with a cue is quiet" % tag, "quiet",
-          verdict("\n".join(["```" + tag] + git_diff + ["```"])))
+    check("a %s-tagged git show with a cue is quiet" % tag, "quiet",
+          verdict("\n".join(["```" + tag] + git_show + ["```"])))
 check("an untagged unified-diff code block with a cue is quiet", "quiet",
       verdict("\n".join(["```"] + diff_body + ["```"])))
+check("untagged git diff output with headers and a cue is quiet", "quiet",
+      verdict("\n".join(["```"] + git_diff + ["```"])))
+check("untagged git show output with a cue still blocks", "block",
+      verdict("\n".join(["```"] + git_show + ["```"])))
+# A header is matched by its shape, not its first word, so a prompt line that
+# only starts like one keeps the block from reading as a diff.
+check("a prompt line that starts like a git header still blocks", "block",
+      verdict("\n".join(["```", "index of the work to pick up:"]
+                        + diff_body[1:] + ["```"])))
 # Either a hunk header or a removal-addition pair marks the shape; a block of
 # additions alone is not a diff.
 check("an untagged hunk with no removal is quiet", "quiet", verdict("\n".join(
