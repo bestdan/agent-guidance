@@ -103,10 +103,9 @@ The title's grammar — the Conventional Commits prefix, the bracketed ticket ke
 the human scanning a list; the keyword in the body is what actually retires the issue, and the two are not
 interchangeable.
 
-On a board running the `gh-issue` handler this is the only automatic completion path there is. `/sweep-for-complete`
-declines to act on a `gh-issue` board _because_ it assumes the keyword fired on merge, and `/reconcile-tasks` audits
-labels rather than PR state — so a PR that omits the keyword leaves the issue open until someone runs `/complete-task`
-by hand.
+On a board running the `gh-issue` handler this is the only automatic completion path there is. A PR that omits the
+keyword leaves the issue open after the merge until someone closes it by hand. How the `workflow-skills` task skills
+treat a `gh-issue` board is documented in that repo.
 
 The keyword must be the real one GitHub matches — `Closes`, `Fixes` or `Resolves`, followed by `#<n>`. A bare `#<n>`
 mention links without closing, which is correct when the PR references an issue it does not finish (a deferral, a

@@ -355,7 +355,7 @@ docs of its own has no `dev_docs/`.
    language and tooling, and its own check suite fails on a stale index. The
    index's header names that generator, and the plugin's
    `scripts/dev-docs-layout.py` stays the reference for the output: a vendored
-   generator's index is one check 9 accepts, so a contributor who does run the
+   generator's index is one the plugin's index check accepts, so a contributor who does run the
    plugin sees the same file pass. The `actions/dev-docs` action does not
    settle this on its own: it runs only on GitHub Actions, depends on this
    repo at `@main`, and reports a stale index after the push rather than
