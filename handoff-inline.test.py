@@ -109,6 +109,37 @@ check("two short quotes split by prose are quiet", "quiet", verdict(
 check("a > line inside a fence does not open a quote", "quiet",
       verdict("```\n> pick up\n```\n> a\n> b"))
 
+# A diff of this repo's own guidance carries cue phrases on its - and + lines,
+# and is content, not a prompt (issue #149's side finding).
+diff_body = [
+    "@@ -12,5 +12,5 @@",
+    " ## Handoffs",
+    "-Write the handoff and hand off the pointer.",
+    "+Write the handoff to a file, then hand off a one-line pointer.",
+    " The next agent can pick it up from there.",
+    "-Read <path> and follow it.",
+    "+Read <absolute path> and follow it.",
+]
+check("a diff-tagged code block with a cue is quiet", "quiet",
+      verdict("\n".join(["```diff"] + diff_body + ["```"])))
+check("an untagged unified-diff code block with a cue is quiet", "quiet",
+      verdict("\n".join(["```"] + diff_body + ["```"])))
+check("an indented diff inside a list item is quiet", "quiet",
+      verdict("\n".join(["1. The change:", "", "   ```"]
+                        + ["   " + ln for ln in diff_body] + ["   ```"])))
+# The same cue text without the diff shape is still a pasted prompt, and a
+# prompt written as a bullet list is not a diff for starting with `-`.
+check("the diff's cue text as plain lines still blocks", "block",
+      verdict("\n".join(["```"] + [ln[1:] for ln in diff_body[1:]] + ["```"])))
+check("a bulleted prompt in a fence still blocks", "block", verdict("\n".join([
+    "```",
+    "- You are picking up the kindle chapter.",
+    "- Enter the worktree at $HOME/src/worktrees/ai-scifi/kindle.",
+    "  - run `just build` first",
+    "- Draft scene 3 and open a draft PR.",
+    "```",
+])))
+
 check("stop_hook_active silences it", "quiet",
       verdict(incident, stop_hook_active=True))
 

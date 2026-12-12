@@ -21,6 +21,11 @@ MAX_LINES = 3
 FENCE = re.compile(r"(`{3,}|~{3,})")
 QUOTE = re.compile(r"^\s*>")
 
+# A fence whose info string names a diff, and the line starts a unified diff
+# allows: context (space), removal, addition, hunk header, "\ No newline".
+DIFF_INFO = {"diff", "patch"}
+DIFF_LINE = re.compile(r"^(?: |-|\+|@@|\\)")
+
 # Phrases that address another agent picking up work. A long code block or
 # quote without one is ordinary content: a log, a diff, a quoted rule.
 CUES = re.compile(
@@ -37,9 +42,14 @@ CUES = re.compile(
 
 
 def blocks(text):
-    """Yield (kind, lines) for each fenced block and each blockquote in text."""
+    """Yield (kind, lines, info) for each fenced block and each blockquote in
+    text. info is a code block's first info-string word, lowercased, and its
+    lines lose up to the opening fence's indentation, as CommonMark strips it.
+    """
     in_fence = False
     opener = ""
+    info = ""
+    indent = 0
     body = []
     quote = []
     for line in text.splitlines():
@@ -51,29 +61,48 @@ def blocks(text):
             if (marker is not None and marker.group(1)[0] == opener[0]
                     and len(marker.group(1)) >= len(opener)
                     and stripped == marker.group(1)):
-                yield "code block", body
+                yield "code block", body, info
                 in_fence, body = False, []
             else:
-                body.append(line)
+                lead = len(line) - len(line.lstrip(" "))
+                body.append(line[min(lead, indent):])
             continue
         if QUOTE.match(line):
             quote.append(line)
             continue
         if quote:
-            yield "blockquote", quote
+            yield "blockquote", quote, ""
             quote = []
         if marker is not None:
             in_fence, opener, body = True, marker.group(1), []
+            words = stripped[len(opener):].split()
+            info = words[0].lower() if words else ""
+            indent = len(line) - len(line.lstrip(" "))
     if quote:
-        yield "blockquote", quote
+        yield "blockquote", quote, ""
     if in_fence:
-        yield "code block", body
+        yield "code block", body, info
+
+
+def is_diff(info, filled):
+    """True for a code block tagged as a diff, or shaped as a unified diff: every
+    line a diff line, with a hunk header or both a removal and an addition. A
+    bulleted prompt starts its lines with `-` too, so that alone is not a diff.
+    """
+    if info in DIFF_INFO:
+        return True
+    if not all(DIFF_LINE.match(ln) for ln in filled):
+        return False
+    starts = {ln[0] for ln in filled}
+    return any(ln.startswith("@@") for ln in filled) or {"-", "+"} <= starts
 
 
 def findings(text):
     """Yield (kind, line count) for each block that reads as a pasted handoff."""
-    for kind, lines in blocks(text):
+    for kind, lines, info in blocks(text):
         filled = [ln for ln in lines if ln.strip(" >\t")]
+        if kind == "code block" and is_diff(info, filled):
+            continue
         if len(filled) > MAX_LINES and CUES.search("\n".join(lines)):
             yield kind, len(filled)
 
