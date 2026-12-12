@@ -105,10 +105,13 @@ one name for one thing throughout; a synonym introduced for variety reads as a s
 Name a symbol only when the sentence is about that symbol. A list of the symbols you touched is an inventory, not an
 explanation.
 
-A bare number names nothing. Say what it is: PR #543, issue #534, commit `26a4361`, line 87 of the fixture. The case that
-actually misleads is two of them in one sentence — "running the gate on 543 and dispatching #534" reads as one kind of
-thing twice, and `#` does not distinguish a PR from an issue. A quantity carries its unit, and a comparison carries its
-baseline: "2.1s at p99", not "2.1"; "faster than the loop it replaces", not "faster".
+A bare number names nothing. Say what it is: PR #543, issue #534, commit `26a4361`, line 87 of the fixture. GitHub
+numbers issues and PRs from one sequence, so `#` does not distinguish them, and neither does a link on a plain-text
+screen: put the kind word before every GitHub number, each time, not only where two kinds meet. "running the gate on
+543 and dispatching #534" reads as one kind of thing twice. The same goes for a table cell, link text, and a node or
+edge in a plain-text diagram: a dependency tree reads `issue #1612`, and the PR beside it `PR #1624`. A list may share
+one word, `issues #1613 and #1614`. A quantity carries its unit, and a comparison carries its baseline: "2.1s at p99",
+not "2.1"; "faster than the loop it replaces", not "faster".
 
 A reference that has a web page is a link. The reader acts on a list of PRs or tickets by opening them, and a bare
 `PRE-1056` makes them copy the key and search for it. Write `[PRE-1056](<tracker URL>)` and
