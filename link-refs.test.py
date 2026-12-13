@@ -305,12 +305,23 @@ def no_cache():
     raise AssertionError("the kind cache was read")
 
 
-ref_links.load_kinds = no_cache
+def uncached(refs, foreign):
+    """What kinds_for answers for #42, or the error when it read the cache."""
+    try:
+        return ref_links.kinds_for(refs, "me/here", foreign)("#42")
+    except AssertionError as err:
+        return str(err)
+
+
+load_kinds, ref_links.load_kinds = ref_links.load_kinds, no_cache
 try:
-    read = ref_links.kinds_for([], "me/here", False)("#42")
-except AssertionError as err:
-    read = str(err)
-check("a batch with no unkinded reference leaves the cache alone", None, read)
+    check("a batch with no unkinded reference leaves the cache alone", None,
+          uncached([], False))
+    # A bare #42 next to another repo's reference has no repo to look up.
+    check("a batch whose references name no repo leaves the cache alone",
+          None, uncached(["#42"], True))
+finally:
+    ref_links.load_kinds = load_kinds
 
 shutil.rmtree(tmp, ignore_errors=True)
 print("%d failures" % fails)
