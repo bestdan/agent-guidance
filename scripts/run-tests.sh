@@ -90,7 +90,17 @@ fi
 
 if command -v dprint > /dev/null 2>&1; then
   checks=$((checks + 1))
-  dprint check > "$out" 2>&1
+  # Hand dprint the files git knows about rather than letting it walk the
+  # tree. An agent sandbox puts unreadable placeholders at names such as
+  # .mcp.json and .claude/settings.json, and dprint fails on each one it
+  # cannot read. Ignored files are skipped either way, and CI has no
+  # untracked ones, so this checks the same files CI does.
+  files=()
+  while IFS= read -r -d '' f; do
+    if [ -f "$f" ] && [ -r "$f" ]; then files+=("$f"); fi
+  done < <(git ls-files -z --cached --others --exclude-standard)
+  # The +-expansion keeps an empty list from tripping set -u on bash 3.2.
+  dprint check ${files[@]+"${files[@]}"} > "$out" 2>&1
   report "dprint check" "$?"
 else
   skipped=$((skipped + 1))
