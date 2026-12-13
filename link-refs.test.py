@@ -295,6 +295,23 @@ commands = [h.get("command", "") for g in registered for h in g.get("hooks", [])
 check("hooks.json registers it on MessageDisplay", True,
       any(c.endswith("/hooks/link-refs.sh") for c in commands))
 
+# A batch with no unkinded reference never reads the kind cache: most batches
+# are like that, and link-refs.sh runs on every one.
+sys.path.insert(0, os.path.join(root, "hooks"))
+import ref_links  # noqa: E402
+
+
+def no_cache():
+    raise AssertionError("the kind cache was read")
+
+
+ref_links.load_kinds = no_cache
+try:
+    read = ref_links.kinds_for([], "me/here", False)("#42")
+except AssertionError as err:
+    read = str(err)
+check("a batch with no unkinded reference leaves the cache alone", None, read)
+
 shutil.rmtree(tmp, ignore_errors=True)
 print("%d failures" % fails)
 sys.exit(1 if fails else 0)

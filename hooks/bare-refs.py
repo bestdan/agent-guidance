@@ -70,8 +70,8 @@ def main():
         # A kind alone never re-issues a reply: the reader would read it
         # twice for one word per number. The user is told instead.
         json.dump({"systemMessage": "That reply shows " + listed(kindless)
-                   + " without saying whether each is an issue or a PR; "
-                   "no kind was found for them."}, sys.stdout)
+                   + " without saying whether each is an issue, a PR or a "
+                   "discussion; no kind was found for them."}, sys.stdout)
         return
     reasons = []
     if found:

@@ -424,7 +424,6 @@ def kinds_for(refs, origin, foreign, look_up=True):
     """A function giving the kind word of each reference in refs it can tell,
     and None for the rest. With look_up, what the cache lacks is asked of
     GitHub and saved; without it, only the cache answers."""
-    kinds = load_kinds()
     keyed, wanted = {}, {}
     for ref in refs:
         repo = repo_of(ref, origin, foreign)
@@ -434,6 +433,10 @@ def kinds_for(refs, origin, foreign, look_up=True):
             number = str(int(ref.rpartition("#")[2]))
             keyed[ref] = _key(repo, number)
             wanted[keyed[ref]] = (repo, number)
+    if not keyed:
+        # Most batches name no unkinded reference: skip reading the cache.
+        return lambda ref: None
+    kinds = load_kinds()
     if look_up:
         missing = {wanted[k] for k in keyed.values() if k not in kinds}
         found = lookup_kinds(missing)
