@@ -99,7 +99,8 @@ if command -v dprint > /dev/null 2>&1; then
   while IFS= read -r -d '' f; do
     if [ -f "$f" ] && [ -r "$f" ]; then files+=("$f"); fi
   done < <(git ls-files -z --cached --others --exclude-standard)
-  dprint check "${files[@]}" > "$out" 2>&1
+  # The +-expansion keeps an empty list from tripping set -u on bash 3.2.
+  dprint check ${files[@]+"${files[@]}"} > "$out" 2>&1
   report "dprint check" "$?"
 else
   skipped=$((skipped + 1))
