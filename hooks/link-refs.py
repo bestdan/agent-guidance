@@ -13,8 +13,9 @@ import re
 import sys
 import tempfile
 
-from ref_links import (Scanner, names_other_repo, open_segments, origin_repo,
-                       references, tracker_sites, url_for)
+from ref_links import (Scanner, add_kinds, kinds_for, names_other_repo,
+                       open_segments, origin_repo, references, tracker_sites,
+                       unkinded_in_line, url_for)
 
 # One small file per session, overwritten as the session goes. It carries what
 # a batch cannot see on its own: whether an earlier batch of the same message
@@ -65,17 +66,35 @@ def link_line(line, resolve):
     return "".join(out)
 
 
-def rewrite(delta, scanner, resolve):
-    """delta with its prose lines linked. Line endings are kept as they are,
+def lines_of(delta):
+    """(body, ending) for each line of delta, a final line without an ending
+    included."""
+    for line in re.split(r"(?<=\n)", delta):
+        if line:
+            body = line.rstrip("\r\n")
+            yield body, line[len(body):]
+
+
+def unkinded_refs(delta, scanner):
+    """Every reference in delta that names no kind, read on a copy of
+    scanner so the batch can be read again to rewrite it."""
+    copy = Scanner(**scanner.state())
+    return {ref for body, _ in lines_of(delta) if copy.reads_as_prose(body)
+            for _, ref in unkinded_in_line(body)}
+
+
+def rewrite(delta, scanner, resolve, kind_of):
+    """delta with its prose lines linked and the kind put before each GitHub
+    reference that kind_of knows. The body of a plain-text fence gets the kind
+    but no link, as bare-refs.py reads it. Line endings are kept as they are,
     and a final line without one is still rewritten."""
     out = []
-    for line in re.split(r"(?<=\n)", delta):
-        if not line:
-            continue
-        body = line.rstrip("\r\n")
-        ending = line[len(body):]
+    for body, ending in lines_of(delta):
+        was_in_fence = scanner.in_fence
         if scanner.is_prose(body):
-            body = link_line(body, resolve)
+            body = add_kinds(link_line(body, resolve), kind_of)
+        elif was_in_fence and scanner.in_fence and scanner.fence_is_prose:
+            body = add_kinds(body, kind_of)
         out.append(body + ending)
     return "".join(out)
 
@@ -103,9 +122,13 @@ def main():
     # The whole batch is read before any of it is linked, so a repo named
     # later in the same batch still holds back a bare `#N` above it.
     foreign = bool(saved.get("foreign")) or names_other_repo(delta, origin)
-    scanner = Scanner(saved.get("in_fence", False), saved.get("opener", ""))
+    scanner = Scanner(saved.get("in_fence", False), saved.get("opener", ""),
+                      saved.get("fence_is_prose", False))
+    # The kind is looked up once for the whole batch, so a reply naming ten
+    # numbers costs one `gh` call, and none once the cache has them.
+    kind_of = kinds_for(unkinded_refs(delta, scanner), origin, foreign)
     shown = rewrite(delta, scanner,
-                    lambda ref: url_for(ref, origin, foreign, sites))
+                    lambda ref: url_for(ref, origin, foreign, sites), kind_of)
     if hook.get("final"):
         state["messages"].pop(message, None)
     else:

@@ -121,8 +121,13 @@ pattern with the comment check in `hooks/prose-context.sh` through
 
 The same hook reports a GitHub reference that does not say whether it is an
 issue or a PR, through `unkinded` in `hooks/ref_links.py`. GitHub numbers both
-from one sequence, and the link `link-refs.sh` adds on screen still shows only
-the number, so linking does not settle it. A reference counts as kinded when
+from one sequence, and a link still shows only the number, so linking does not
+settle it. `link-refs.sh` puts the kind on screen before each such reference
+whose kind one `gh` GraphQL call per batch finds, and caches what it finds.
+`bare-refs.sh` reads only that cache: a reference it knows was shown with its
+kind. A missing kind alone never blocks: it warns the user, and joins the
+reason when the reply is blocked for a link anyway
+(`decisions/2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md`). A reference counts as kinded when
 the word right before it is a kind (`PR`, `issue`, `pull request`,
 `discussion`, a plural, or a closing keyword such as `Closes`), or when it
 follows a kinded one across a list join (a comma, `and` or `or`). A link counts

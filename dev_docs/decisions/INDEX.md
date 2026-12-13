@@ -4,6 +4,7 @@
 
 | Date       | Decision                                                                                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-12 | [Name the kind on screen, and never re-issue a reply for a kind alone](2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md)                           |
 | 2026-12-04 | [Link references on screen, and block only on the ones that cannot be linked](2026-12-04-link-references-on-screen-before-blocking.md)                        |
 | 2026-11-13 | [A repo that adopts a plugin-enforced convention can enforce it without the plugin](2026-11-13-adopting-repos-can-enforce-without-the-plugin.md)              |
 | 2026-11-12 | [Consumers run the dev_docs layout checker from main, and this repo checks them before a merge](2026-11-12-consumers-track-the-checker-at-main.md)            |

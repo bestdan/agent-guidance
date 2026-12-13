@@ -12,8 +12,9 @@ import json
 import os
 import sys
 
-from ref_links import (names_other_repo, open_segments, origin_repo, prose_lines,
-                       references, tracker_sites, unkinded, url_for)
+from ref_links import (kinds_for, names_other_repo, open_segments, origin_repo,
+                       prose_lines, references, tracker_sites, unkinded,
+                       url_for)
 from stop_turn import turn_text
 
 
@@ -57,9 +58,20 @@ def main():
     sites = tracker_sites()
     found = list(findings(text, lambda ref: url_for(ref, origin, foreign, sites)))
     # The kind check is separate: link-refs.sh links a bare `#NN` on screen,
-    # but the link text it shows is still only the number.
-    kindless = list(unkinded(text))
+    # but the link text it shows is still only the number. link-refs.sh puts
+    # the kind in front of each number whose kind it found, and keeps what it
+    # found in a cache, so a reference the cache knows was shown with its kind.
+    # Only the cache is read here, so this judges what the screen could show.
+    known = kinds_for(unkinded(text), origin, foreign, look_up=False)
+    kindless = [ref for ref in unkinded(text) if known(ref) is None]
     if not found and not kindless:
+        return
+    if not found:
+        # A kind alone never re-issues a reply: the reader would read it
+        # twice for one word per number. The user is told instead.
+        json.dump({"systemMessage": "That reply shows " + listed(kindless)
+                   + " without saying whether each is an issue or a PR; "
+                   "no kind was found for them."}, sys.stdout)
         return
     reasons = []
     if found:

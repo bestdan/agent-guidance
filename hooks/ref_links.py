@@ -5,9 +5,11 @@ screen while the reply is shown. One copy, so the two agree on what a reference
 is and on which ones can be linked: bare-refs.py blocks only on the rest.
 """
 
+import json
 import os
 import re
 import subprocess
+import tempfile
 
 from tracker_keys import tracker_keys
 
@@ -73,12 +75,16 @@ class Scanner:
     that spans two display batches is still known to be one. The state is
     plain data, so a hook can save it between calls."""
 
-    def __init__(self, in_fence=False, opener=""):
+    def __init__(self, in_fence=False, opener="", fence_is_prose=False):
         self.in_fence = in_fence
         self.opener = opener
+        # Whether the open fence holds text a reader takes as prose: a
+        # plain-text diagram, with no language or tagged as text.
+        self.fence_is_prose = fence_is_prose
 
     def state(self):
-        return {"in_fence": self.in_fence, "opener": self.opener}
+        return {"in_fence": self.in_fence, "opener": self.opener,
+                "fence_is_prose": self.fence_is_prose}
 
     def is_prose(self, line):
         """Whether line is outside a fenced block, a blockquote and a link
@@ -96,8 +102,20 @@ class Scanner:
             return False
         if marker:
             self.in_fence, self.opener = True, marker.group(1)
+            # The language is the first word of the info string, as in
+            # CommonMark: `text title="tree"` is a text fence.
+            info = stripped[len(self.opener):].strip().lower()
+            self.fence_is_prose = (info.split() or [""])[0] in PROSE_FENCES
             return False
         return not (QUOTE.match(line) or LINK_DEF.match(line))
+
+    def reads_as_prose(self, line):
+        """Whether a reader takes line as prose: what is_prose says, and the
+        body of a fence in PROSE_FENCES. Advances the scanner like is_prose."""
+        was_in_fence = self.in_fence
+        if self.is_prose(line):
+            return True
+        return was_in_fence and self.in_fence and self.fence_is_prose
 
 
 def prose_lines(text):
@@ -158,60 +176,79 @@ def visible(line):
     """line as a reader sees it: a link becomes its text, and a code span, an
     autolink or a URL becomes a space, so a reference inside it is exempt.
     A link's text is kept whole, code spans in it included: the reader still
-    sees the number as the label they open, so `[`#12`](url)` is unkinded."""
-    out, pos = [], 0
+    sees the number as the label they open, so `[`#12`](url)` is unkinded.
+
+    Returns the text and, for each of its characters, the index in line it
+    came from, or None for the space that stands in for a span."""
+    out, where, pos = [], [], 0
     for match in PROTECTED.finditer(line):
         out.append(line[pos:match.start()])
+        where.extend(range(pos, match.start()))
         text = LINK_TEXT.match(match.group(0))
-        out.append(text.group(1) if text else " ")
+        if text:
+            out.append(text.group(1))
+            start = match.start() + text.start(1)
+            where.extend(range(start, start + len(text.group(1))))
+        else:
+            out.append(" ")
+            where.append(None)
         pos = match.end()
     out.append(line[pos:])
-    return "".join(out)
+    where.extend(range(pos, len(line)))
+    return "".join(out), where
 
 
 def kind_lines(text):
     """Yield each line a reader takes as prose: the lines prose_lines gives,
     and the lines of a fenced block in PROSE_FENCES."""
     scanner = Scanner()
-    fence_is_prose = False
     for line in text.splitlines():
-        was_in_fence = scanner.in_fence
-        if scanner.is_prose(line):
+        if scanner.reads_as_prose(line):
             yield line
-        elif not was_in_fence and scanner.in_fence:
-            # The language is the first word of the info string, as in
-            # CommonMark: `text title="tree"` is a text fence.
-            info = line.strip()[len(scanner.opener):].strip().lower()
-            fence_is_prose = (info.split() or [""])[0] in PROSE_FENCES
-        elif was_in_fence and scanner.in_fence and fence_is_prose:
-            yield line
+
+
+def unkinded_in_line(line):
+    """Yield (index, ref) for each GitHub reference in line that does not say
+    whether it is a PR or an issue, where index is the position in line the
+    kind word goes. A link counts by its text, so `[#12](url)` is unkinded;
+    code spans are exempt, and so is a path with a numeric anchor, which is
+    no reference at all."""
+    shown, where = visible(line)
+    prev_end, prev_kinded = None, False
+    for match in GITHUB.finditer(shown):
+        repo = match.group(2)
+        if repo and is_path(repo):
+            continue
+        start = match.start(1)
+        kinded = bool(KIND_WORD.search(shown[:start])) or (
+            prev_kinded and LIST_JOIN.match(shown[prev_end:start]) is not None)
+        # A one-digit reference is never reported, but it still carries
+        # its kind along a list: `issues #5 and #18` names both.
+        prev_end, prev_kinded = match.end(1), kinded
+        if len(match.group(3)) < MIN_DIGITS or kinded:
+            continue
+        yield where[start], match.group(1)
 
 
 def unkinded(text):
     """Yield each GitHub reference that text names without saying whether it
-    is a PR or an issue, once, in order. A link counts by its text, so
-    `[#12](url)` is unkinded; code spans are exempt, and so is a path with a
-    numeric anchor, which is no reference at all."""
+    is a PR or an issue, once, in order, as unkinded_in_line decides."""
     seen = set()
     for line in kind_lines(text):
-        shown = visible(line)
-        prev_end, prev_kinded = None, False
-        for match in GITHUB.finditer(shown):
-            repo = match.group(2)
-            if repo and is_path(repo):
-                continue
-            start = match.start(1)
-            kinded = bool(KIND_WORD.search(shown[:start])) or (
-                prev_kinded and LIST_JOIN.match(shown[prev_end:start]) is not None)
-            # A one-digit reference is never reported, but it still carries
-            # its kind along a list: `issues #5 and #18` names both.
-            prev_end, prev_kinded = match.end(1), kinded
-            if len(match.group(3)) < MIN_DIGITS:
-                continue
-            ref = match.group(1)
-            if not kinded and ref not in seen:
+        for _, ref in unkinded_in_line(line):
+            if ref not in seen:
                 seen.add(ref)
                 yield ref
+
+
+def add_kinds(line, kind_of):
+    """line with the kind word kind_of(ref) gives put before each unkinded
+    reference; a reference kind_of returns None for is left as it is."""
+    for index, ref in reversed(list(unkinded_in_line(line))):
+        word = kind_of(ref)
+        if word and index is not None:
+            line = line[:index] + word + " " + line[index:]
+    return line
 
 
 def is_path(repo):
@@ -279,3 +316,128 @@ def url_for(ref, origin, foreign, sites):
     prefix = ref.split("-", 1)[0]
     template = sites.get(prefix) or sites.get("*")
     return template.replace("{key}", ref) if template else None
+
+
+def repo_of(ref, origin, foreign):
+    """`owner/repo` a GitHub reference belongs to, or None when that takes a
+    guess: a bare `#N` belongs to origin only when the reply names no other
+    repo, as in url_for."""
+    repo, _, _ = ref.rpartition("#")
+    if repo:
+        return None if is_path(repo) else repo
+    return origin if not foreign else None
+
+
+# The kind of each reference looked up so far, shared by every session on
+# the machine: an issue never becomes a PR, so an entry never goes stale.
+# link-refs.py fills it when it shows a reply; bare-refs.py only reads it, so
+# it judges exactly what the screen could show.
+KIND_CACHE = "agent-guidance-ref-kinds.json"
+KIND_CACHE_LIMIT = 2000
+KIND_NAMES = {"Issue": "issue", "PullRequest": "PR", "Discussion": "discussion"}
+# How long a lookup may hold up a batch on screen. Claude Code waits for a
+# MessageDisplay hook, up to 10 seconds, before it shows the batch.
+GH_TIMEOUT = 4
+
+
+def _cache_path():
+    return os.path.join(tempfile.gettempdir(), KIND_CACHE)
+
+
+def _key(repo, number):
+    return "%s#%s" % (repo.lower(), number)
+
+
+def load_kinds():
+    """{`owner/repo#N`: kind word} from the cache, or {} when it is unreadable."""
+    try:
+        with open(_cache_path(), encoding="utf-8") as fh:
+            kinds = json.load(fh)
+        return kinds if isinstance(kinds, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_kinds(kinds):
+    if len(kinds) > KIND_CACHE_LIMIT:
+        kinds = dict(list(kinds.items())[-KIND_CACHE_LIMIT:])
+    path = _cache_path()
+    try:
+        tmp = "%s.%d.tmp" % (path, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(kinds, fh)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _query(wanted):
+    """One GraphQL query asking the kind of every (repo, number) in wanted,
+    and the alias each answer comes back under."""
+    aliases, parts = {}, []
+    by_repo = {}
+    for repo, number in wanted:
+        by_repo.setdefault(repo, set()).add(number)
+    for i, (repo, numbers) in enumerate(sorted(by_repo.items())):
+        owner, name = repo.split("/", 1)
+        fields = []
+        for number in sorted(numbers, key=int):
+            aliases[("r%d" % i, "n" + number)] = (repo, number)
+            aliases[("r%d" % i, "d" + number)] = (repo, number)
+            fields.append("n%s: issueOrPullRequest(number: %s) { __typename }"
+                          " d%s: discussion(number: %s) { __typename }"
+                          % (number, number, number, number))
+        # GITHUB allows only word characters, dots and dashes in a repo, so
+        # json.dumps quotes it safely as a GraphQL string.
+        parts.append("r%d: repository(owner: %s, name: %s) { %s }"
+                     % (i, json.dumps(owner), json.dumps(name), " ".join(fields)))
+    return "query { %s }" % " ".join(parts), aliases
+
+
+def lookup_kinds(wanted):
+    """{key: kind word} for each (repo, number) in wanted that GitHub answers
+    for, asked in one `gh api graphql` call. A number GitHub does not know,
+    a repo it will not show and a failed call all leave the key out: gh exits
+    non-zero on a partial answer and still prints it, so the answer is read
+    whatever the exit status."""
+    if not wanted:
+        return {}
+    query, aliases = _query(wanted)
+    try:
+        out = subprocess.run(
+            ["gh", "api", "graphql", "-f", "query=" + query],
+            capture_output=True, text=True, timeout=GH_TIMEOUT,
+        ).stdout
+        data = (json.loads(out) or {}).get("data") or {}
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+        return {}
+    found = {}
+    for (repo_alias, alias), (repo, number) in aliases.items():
+        node = (data.get(repo_alias) or {}).get(alias)
+        word = KIND_NAMES.get((node or {}).get("__typename"))
+        if word:
+            found[_key(repo, number)] = word
+    return found
+
+
+def kinds_for(refs, origin, foreign, look_up=True):
+    """A function giving the kind word of each reference in refs it can tell,
+    and None for the rest. With look_up, what the cache lacks is asked of
+    GitHub and saved; without it, only the cache answers."""
+    kinds = load_kinds()
+    keyed, wanted = {}, {}
+    for ref in refs:
+        repo = repo_of(ref, origin, foreign)
+        if repo:
+            # `#07` is issue 7. A leading zero is no GraphQL Int literal, and
+            # one bad literal fails the query for every number in the batch.
+            number = str(int(ref.rpartition("#")[2]))
+            keyed[ref] = _key(repo, number)
+            wanted[keyed[ref]] = (repo, number)
+    if look_up:
+        missing = {wanted[k] for k in keyed.values() if k not in kinds}
+        found = lookup_kinds(missing)
+        if found:
+            kinds.update(found)
+            _save_kinds(kinds)
+    return lambda ref: kinds.get(keyed.get(ref))
