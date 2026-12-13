@@ -13,6 +13,14 @@
 # because a tracker host is private and this repo is public. It skips what
 # bare-refs.sh skips: code, fenced blocks, blockquotes, links and URLs.
 #
+# It also puts the kind, `issue`, `PR` or `discussion`, in front of each GitHub
+# reference that names none, for the `portable.md` bullet "Name the kind of
+# every GitHub reference". One `gh` GraphQL call per batch finds the kinds,
+# with a 4-second timeout, and a cache in TMPDIR keeps them across sessions,
+# since an issue never becomes a PR. It reads plain-text fences for this, as
+# bare-refs.sh does, but links nothing there. With no `gh`, or no answer, the
+# reference is shown as it was, and bare-refs.sh warns about it.
+#
 # Why a display hook, and what it does not do. Only Stop sees the finished
 # reply, and by then it is on screen, so bare-refs.sh could only block and have
 # the agent write the whole reply again. This runs while the reply streams and

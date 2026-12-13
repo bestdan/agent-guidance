@@ -4,7 +4,10 @@
 # can click." It also reports a GitHub reference with no kind word before it,
 # for the `portable.md` bullet "Name the kind of every GitHub reference": issues
 # and PRs share one number sequence. `unkinded` in ref_links.py decides what
-# counts, and reads plain-text fences too, where diagrams live.
+# counts, and reads plain-text fences too, where diagrams live. link-refs.sh
+# puts the kind on screen for each number it can look up, so a missing kind
+# alone never blocks here: it only warns the user about the numbers whose kind
+# no lookup found, and its reason rides along when a link blocks anyway.
 #
 # What it catches, in bare-refs.py beside this file: `#543` and
 # `owner/repo#543` with two digits or more, and a tracker key such as `ABC-142`

@@ -42,11 +42,33 @@ def repo(url):
 GH = repo("git@github.com:me/here.git")
 PLAIN = repo(None)
 
+# Every run finds scripts/fake_gh.py as `gh`, so no test reaches GitHub. It
+# knows the kinds in KINDS and logs each call to GH_LOG.
+FAKE_BIN = tempfile.mkdtemp(dir=tmp)
+os.symlink(os.path.join(root, "scripts", "fake_gh.py"), os.path.join(FAKE_BIN, "gh"))
+GH_LOG = os.path.join(tmp, "gh.log")
+KINDS = {"me/here#701": "PullRequest", "me/here#702": "Issue",
+         "me/here#703": "Discussion", "o/x#704": "PullRequest",
+         "me/here#705": "Issue", "me/here#706": "PullRequest",
+         "me/here#707": "PullRequest", "me/here#708": "Issue",
+         "me/here#709": "Issue", "me/here#710": "PullRequest",
+         "me/here#711": "Issue"}
 
-def fire(payload, script=hook, trackers=TRACKERS):
+
+def gh_calls():
+    try:
+        with open(GH_LOG) as fh:
+            return len(fh.readlines())
+    except OSError:
+        return 0
+
+
+def fire(payload, script=hook, trackers=TRACKERS, kinds=None):
     """Run the hook on one payload; return (exit code, parsed stdout or None)."""
     raw = payload if isinstance(payload, str) else json.dumps(payload)
-    env = dict(os.environ, TMPDIR=tmp)
+    env = dict(os.environ, TMPDIR=tmp, FAKE_GH_LOG=GH_LOG,
+               FAKE_GH_KINDS=json.dumps(KINDS if kinds is None else kinds),
+               PATH=FAKE_BIN + os.pathsep + os.environ.get("PATH", ""))
     env.pop("AGENT_GUIDANCE_TRACKER_URLS", None)
     if trackers:
         env["AGENT_GUIDANCE_TRACKER_URLS"] = trackers
@@ -166,6 +188,55 @@ check("the origin repo named in other casing does not hold #NN back",
 check("a tracker-shaped repo name links once, as the GitHub reference",
       "see [owner/PRE-12#34](%s) now" % (ISSUE % ("owner/PRE-12", 34)),
       shown(["see owner/PRE-12#34 now"]))
+
+
+# The kind. GitHub numbers issues and PRs from one sequence, so the word goes
+# in front of each number whose kind one `gh` call finds; bare-refs.sh then has
+# nothing to re-issue the reply for. Numbers 7xx are the ones fake_gh.py knows,
+# so the cache they fill leaves every other case here as it was.
+PULL = "https://github.com/%s/issues/%s"
+check("a bare #NN gets its kind as well as its link",
+      "Merged [PR #701](%s)." % (PULL % ("me/here", 701)), shown(["Merged #701."]))
+check("an issue is named an issue",
+      "[issue #702](%s) is open" % (PULL % ("me/here", 702)), shown(["#702 is open"]))
+check("a discussion is named a discussion",
+      "[discussion #703](%s)" % (PULL % ("me/here", 703)), shown(["#703"]))
+check("owner/repo#NN gets its kind",
+      "[PR o/x#704](%s)" % (PULL % ("o/x", 704)), shown(["o/x#704"]))
+check("an existing link without a kind gets one in its text",
+      "See [PR #706](https://github.com/me/here/pull/706).",
+      shown(["See [#706](https://github.com/me/here/pull/706)."]))
+check("each number of a list gets its own kind",
+      "[PR #707](%s) and [issue #708](%s)" % (PULL % ("me/here", 707), PULL % ("me/here", 708)),
+      shown(["#707 and #708"]))
+check("a plain-text fence gets the kind but no link",
+      "```\nissue #705 open\n```\n", shown(["```\n#705 open\n```\n"]))
+check("a fence opened in an earlier batch still gets the kind",
+      "```text\nissue #709 open\n```\n", shown(["```text\n", "#709 open\n```\n"]))
+for name, text in [
+    ("a console fence", "```console\nfix (#710)\n```\n"),
+    ("a code span", "Run `gh pr view #710` now."),
+    ("a blockquote", "> see #710"),
+]:
+    check(name + " gets no kind", text, shown([text]))
+check("a number GitHub does not know is only linked",
+      "[#799](%s)" % (PULL % ("me/here", 799)), shown(["#799"]))
+check("a bare #NN gets no kind when the message names another repo",
+      "#711 and [PR o/x#704](%s)" % (PULL % ("o/x", 704)), shown(["#711 and o/x#704"]))
+check("a reference that names its kind gets no second one",
+      "PR [#701](%s)" % (PULL % ("me/here", 701)), shown(["PR #701"]))
+
+before = gh_calls()
+shown(["Merged #701 and #702."])
+check("a kind already looked up is not asked again", 0, gh_calls() - before)
+before = gh_calls()
+shown(["#710, #711 and #799."])
+check("one batch asks once, however many numbers it holds", 1, gh_calls() - before)
+before = gh_calls()
+shown(["Issue #712 and PR #713."])
+check("a batch whose references all name a kind asks nothing", 0, gh_calls() - before)
+check("a failed lookup still links",
+      "[#720](%s)" % (PULL % ("me/here", 720)), shown(["#720"], kinds="not json"))
 
 
 def turn(messages, session=None, cwd=GH):

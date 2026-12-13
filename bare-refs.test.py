@@ -27,10 +27,24 @@ def check(name, want, got):
         print("FAIL %s: want %r, got %r" % (name, want, got))
 
 
+# The kind cache link-refs.sh fills lives in TMPDIR, so each run gets this
+# suite's own. A fake gh on PATH logs any call: this hook reads the cache only.
+FAKE_BIN = tempfile.mkdtemp(dir=tmp)
+os.symlink(os.path.join(root, "scripts", "fake_gh.py"), os.path.join(FAKE_BIN, "gh"))
+GH_LOG = os.path.join(tmp, "gh.log")
+
+
+def cache_kinds(kinds):
+    """Put kinds in the cache, as link-refs.sh leaves it after a lookup."""
+    with open(os.path.join(tmp, "agent-guidance-ref-kinds.json"), "w") as fh:
+        json.dump(kinds, fh)
+
+
 def fire(payload, script=hook, extra_env=None):
     """Run the hook on one payload; return (exit code, parsed stdout or None)."""
     raw = payload if isinstance(payload, str) else json.dumps(payload)
-    env = dict(os.environ)
+    env = dict(os.environ, TMPDIR=tmp, FAKE_GH_LOG=GH_LOG,
+               PATH=FAKE_BIN + os.pathsep + os.environ.get("PATH", ""))
     env.pop("AGENT_GUIDANCE_TRACKER_URLS", None)
     env.update(extra_env or {})
     proc = subprocess.run(
@@ -50,6 +64,8 @@ def verdict(text, env=None, **extra):
         return "exit%d" % code
     if body is None:
         return "quiet"
+    if "decision" not in body and body.get("systemMessage"):
+        return "warn"
     ok = body.get("decision") == "block" and body.get("reason")
     return "block" if ok else "malformed"
 
@@ -144,46 +160,48 @@ check("a quarter is quiet", "quiet", verdict("Due Q1-2026."))
 # The kind check. Issues and PRs share one number sequence, so a `#NN` has to
 # say which it is, even where link-refs.sh links it on screen. The incident: a
 # milestone status reply whose tree mixed issues and PRs as bare numbers.
+# link-refs.sh puts the kind in front of every number it can look up, so this
+# hook only warns about the rest, and never re-issues a reply for a kind alone.
 tree = """Nothing is unblocked.
 
 ```
 issue #1609 done
   └─ issue #1612 in progress   ← #1624
 ```"""
-check("an unkinded #NN in a GitHub repo blocks, though it is linked", "block",
+check("an unkinded #NN in a GitHub repo warns, though it is linked", "warn",
       verdict("Merged #42.", cwd=gh))
-check("an unkinded number in an untagged diagram blocks", "block",
+check("an unkinded number in an untagged diagram warns", "warn",
       verdict(tree, cwd=gh))
 check("the same diagram with every kind named is quiet", "quiet",
       verdict(tree.replace("← #1624", "← PR #1624"), cwd=gh))
-check("a text-tagged diagram is checked too", "block",
+check("a text-tagged diagram is checked too", "warn",
       verdict("```text\n#1612 open\n```", cwd=gh))
 check("a console fence is output, and skipped", "quiet",
       verdict("```console\n$ git log\nfix [#1514] (#1515)\n```", cwd=gh))
-check("link text without a kind blocks", "block",
+check("link text without a kind warns", "warn",
       verdict("See [#42](https://github.com/me/here/pull/42).", cwd=gh))
-check("a table cell without a kind blocks", "block",
+check("a table cell without a kind warns", "warn",
       verdict("| PR |\n|-|\n| #42 |", cwd=gh))
 check("issue, PR, pull request and plurals are kinds", "quiet",
       verdict("Issue #12, pull request #13, PRs #14 and #15, issues #16, #17, "
               "or #18.", cwd=gh))
 check("a closing keyword names the kind", "quiet",
       verdict("The body says Closes #12.", cwd=gh))
-check("a list breaks at a word that is not a join", "block",
+check("a list breaks at a word that is not a join", "warn",
       verdict("Issue #12 waits on #13.", cwd=gh))
-check("a kind word earlier in the line does not carry", "block",
+check("a kind word earlier in the line does not carry", "warn",
       verdict("The issue is that #12 broke.", cwd=gh))
 check("a one-digit reference carries its kind along a list", "quiet",
       verdict("See issues #5 and #18, and PRs #7 and #12.", cwd=gh))
-check("a code span inside link text is still link text", "block",
+check("a code span inside link text is still link text", "warn",
       verdict("See [`#12`](https://github.com/me/here/pull/12).", cwd=gh))
-check("a text fence with attributes is checked", "block",
+check("a text fence with attributes is checked", "warn",
       verdict('```text title="tree"\n#42 open\n```', cwd=gh))
 check("an indented console fence is skipped", "quiet",
       verdict("  ```console\n  fix (#42)\n  ```", cwd=gh))
 check("a tilde console fence is skipped", "quiet",
       verdict("~~~console\nfix (#42)\n~~~", cwd=gh))
-check("a reference-style link without a kind blocks", "block",
+check("a reference-style link without a kind warns", "warn",
       verdict("See [#42][r].\n\n[r]: https://github.com/me/here/pull/42", cwd=gh))
 check("a reference-style link with a kind is quiet", "quiet",
       verdict("See [PR #42][r].\n\n[r]: https://github.com/me/here/pull/42", cwd=gh))
@@ -191,10 +209,34 @@ check("a blockquote is exempt from the kind check", "quiet",
       verdict("You wrote:\n\n> see #42", cwd=gh))
 code, body = fire({"hook_event_name": "Stop", "stop_hook_active": False,
                    "last_assistant_message": tree, "cwd": gh})
+warning = (body or {}).get("systemMessage", "")
+check("the warning names the unkinded reference and only it", True,
+      "#1624" in warning and "#1609" not in warning)
+
+# What link-refs.sh showed with its kind is not reported: the cache it fills
+# says which kinds it found.
+cache_kinds({"me/here#1624": "PR", "o/x#17": "issue"})
+check("a number whose kind the cache knows is quiet", "quiet", verdict(tree, cwd=gh))
+check("the cache is per repo", "warn",
+      verdict(tree, cwd=repo("git@github.com:me/other.git")))
+check("a bare #NN beside another repo is not taken for origin's", "block",
+      verdict("Merged #1624, after o/x#17.", cwd=gh))
+check("this hook never asks GitHub", False, os.path.exists(GH_LOG))
+
+# When the reply is re-issued for a link anyway, the kinds the screen could
+# not show ride along, so the one re-issue fixes both.
+linkless = tree + "\nFiled ENG-9."
+code, body = fire({"hook_event_name": "Stop", "stop_hook_active": False,
+                   "last_assistant_message": linkless, "cwd": gh})
+check("a link block leaves out a kind the screen showed", True,
+      "ENG-9" in (body or {}).get("reason", "")
+      and "name the kind" not in (body or {}).get("reason", ""))
+cache_kinds({})
+code, body = fire({"hook_event_name": "Stop", "stop_hook_active": False,
+                   "last_assistant_message": linkless, "cwd": gh})
 kind_reason = (body or {}).get("reason", "")
-check("the kind reason names the unkinded reference and only it", True,
-      "names #1624 without saying" in kind_reason
-      and "#1609" not in kind_reason)
+check("a link block names an unkinded reference, and only it", True,
+      "names #1624 without saying" in kind_reason and "#1609" not in kind_reason)
 check("the kind reason names its rule", True,
       "name the kind of every GitHub reference" in kind_reason)
 with open(os.path.join(root, "portable.md")) as fh:
