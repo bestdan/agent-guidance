@@ -235,6 +235,9 @@ check("one batch asks once, however many numbers it holds", 1, gh_calls() - befo
 before = gh_calls()
 shown(["Issue #712 and PR #713."])
 check("a batch whose references all name a kind asks nothing", 0, gh_calls() - before)
+check("a leading zero does not cost the batch its kinds",
+      "[issue #0731](%s) and [PR #732](%s)" % (PULL % ("me/here", "0731"), PULL % ("me/here", 732)),
+      shown(["#0731 and #732"], kinds={"me/here#731": "Issue", "me/here#732": "PullRequest"}))
 check("a failed lookup still links",
       "[#720](%s)" % (PULL % ("me/here", 720)), shown(["#720"], kinds="not json"))
 

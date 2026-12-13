@@ -25,6 +25,12 @@ if args[:2] != ["api", "graphql"]:
 query = next((a[len("query="):] for a in args if a.startswith("query=")), "")
 kinds = json.loads(os.environ.get("FAKE_GH_KINDS") or "{}")
 
+# GitHub rejects a whole query with an Int literal that has a leading zero,
+# and answers with errors and no data.
+if re.search(r"number: 0\d", query):
+    print(json.dumps({"errors": [{"message": "Expected NAME, actual: INT"}]}))
+    sys.exit(1)
+
 data, missing = {}, False
 # The query is `r0: repository(owner: "o", name: "r") { n12: ... }` per repo.
 for part in re.split(r"(?=\br\d+: repository\()", query)[1:]:

@@ -425,14 +425,17 @@ def kinds_for(refs, origin, foreign, look_up=True):
     and None for the rest. With look_up, what the cache lacks is asked of
     GitHub and saved; without it, only the cache answers."""
     kinds = load_kinds()
-    keyed = {}
+    keyed, wanted = {}, {}
     for ref in refs:
         repo = repo_of(ref, origin, foreign)
         if repo:
-            keyed[ref] = _key(repo, ref.rpartition("#")[2])
+            # `#07` is issue 7. A leading zero is no GraphQL Int literal, and
+            # one bad literal fails the query for every number in the batch.
+            number = str(int(ref.rpartition("#")[2]))
+            keyed[ref] = _key(repo, number)
+            wanted[keyed[ref]] = (repo, number)
     if look_up:
-        missing = {(repo_of(r, origin, foreign), k.rpartition("#")[2])
-                   for r, k in keyed.items() if k not in kinds}
+        missing = {wanted[k] for k in keyed.values() if k not in kinds}
         found = lookup_kinds(missing)
         if found:
             kinds.update(found)

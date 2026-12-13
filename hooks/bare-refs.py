@@ -71,7 +71,7 @@ def main():
         # twice for one word per number. The user is told instead.
         json.dump({"systemMessage": "That reply shows " + listed(kindless)
                    + " without saying whether each is an issue or a PR; "
-                   "the kind could not be looked up."}, sys.stdout)
+                   "no kind was found for them."}, sys.stdout)
         return
     reasons = []
     if found:
