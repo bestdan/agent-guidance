@@ -6,6 +6,7 @@
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-23 | [List numbers are relabelled on screen, and a `Stop` block asks for the whole reply](2026-12-23-list-numbers-are-relabelled-on-screen.md)                     |
 | 2026-12-23 | [References are fixed on screen only, and no `Stop` hook checks them](2026-12-23-links-are-fixed-on-screen-only.md)                                           |
+| 2026-12-23 | [A Stop hook asks for a marked correction, not a second copy of the reply](2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md)                |
 | 2026-12-12 | [Name the kind on screen, and never re-issue a reply for a kind alone](2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md)                           |
 | 2026-12-04 | [Link references on screen, and block only on the ones that cannot be linked](2026-12-04-link-references-on-screen-before-blocking.md)                        |
 | 2026-11-13 | [A repo that adopts a plugin-enforced convention can enforce it without the plugin](2026-11-13-adopting-repos-can-enforce-without-the-plugin.md)              |
@@ -52,8 +53,7 @@
 
 ## Superseded and deprecated
 
-| Date       | Decision                                                                                                                                       | Status                                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-23 | [A Stop hook asks for a marked correction, not a second copy of the reply](2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md) | superseded by [List numbers are relabelled on screen, and a `Stop` block asks for the whole reply](2026-12-23-list-numbers-are-relabelled-on-screen.md) |
-| 2026-10-14 | [Describe a mechanism only in the repo that ships it](2026-10-14-describe-a-mechanism-only-in-the-repo-that-ships-it.md)                       | superseded by [A public repo names no private repo](2026-10-15-a-public-repo-names-no-private-repo.md)                                                  |
-| 2026-10-03 | [The list-label check rides `Stop` and blocks once, like the hand-off check](2026-10-03-list-label-check-blocks-like-the-handoff-check.md)     | superseded by [List numbers are relabelled on screen, and a `Stop` block asks for the whole reply](2026-12-23-list-numbers-are-relabelled-on-screen.md) |
+| Date       | Decision                                                                                                                                   | Status                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-14 | [Describe a mechanism only in the repo that ships it](2026-10-14-describe-a-mechanism-only-in-the-repo-that-ships-it.md)                   | superseded by [A public repo names no private repo](2026-10-15-a-public-repo-names-no-private-repo.md)                                                  |
+| 2026-10-03 | [The list-label check rides `Stop` and blocks once, like the hand-off check](2026-10-03-list-label-check-blocks-like-the-handoff-check.md) | superseded by [List numbers are relabelled on screen, and a `Stop` block asks for the whole reply](2026-12-23-list-numbers-are-relabelled-on-screen.md) |

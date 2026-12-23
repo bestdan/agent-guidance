@@ -1,9 +1,7 @@
 ---
 created: 2026-12-23
 status: accepted
-supersedes:
-  - 2026-10-03-list-label-check-blocks-like-the-handoff-check.md
-  - 2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md
+supersedes: 2026-10-03-list-label-check-blocks-like-the-handoff-check.md
 convention: ../conventions.md
 ---
 
