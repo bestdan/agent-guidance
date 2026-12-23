@@ -85,6 +85,8 @@ for name, text, want in (
     ("two lists inside one item do not share a letter",
      "1. a\n   - x\n     1. c\n   - y\n     1. d",
      "1. a\n   - x\n     - **1a.** c\n   - y\n     - **1b.** d"),
+    ("a list four spaces inside an item",
+     "1. a\n    1. b", "1. a\n    - **1a.** b"),
     ("a third level",
      "1. a\n   1. b\n      1. c", "1. a\n   - **1a.** b\n      - **1a.i.** c"),
 ):
@@ -95,6 +97,7 @@ for name, text in (
     ("a list continued after a paragraph", "1. a\n2. b\n\nX\n\n3. c"),
     ("another delimiter that counts on", "1. a\n2) b"),
     ("a list written 1. 1. 1., which markdown counts up", "1. a\n1. b\n1. c"),
+    ("indented code", "1. a\n\nRun this:\n\n    1. x\n\t1. y"),
     ("a version number at the margin", "1. a\n\n1.2 is the version."),
     ("labels the reply wrote itself", "1. a\n\n- **Q1.** b\n- **Q2.** c"),
 ):

@@ -43,10 +43,10 @@ tell it.
   step it means shows as `B2`. Of the 13 replies the old check flagged (see
   Confirmation), 3 name an item by number in prose.
 - Bad, because the letter says nothing about the list's kind, as `Q1` would.
-- Bad, because a label can still repeat in three rare cases: the reply first uses
-  a letter itself after the screen has shown it, the reply writes its own `1a`
-  beside a generated one, or a number stands in a blockquote, which is left as
-  written.
+- Bad, because a label can still repeat when the reply first uses a letter itself
+  after the screen has shown it, when it writes its own `1a` beside a generated
+  one, or when a number stands where the hook does not read it as a list number: in
+  a blockquote, in a heading (`### 1.`), or after a bullet (`- **1.**`).
 - Bad, because an app that ignores `MessageDisplay` shows the repeated numbers, and
   the agent is still told about labels the user did not see.
 

@@ -89,6 +89,9 @@ class Labeler:
                 self.end_list()
             return line, None
         indent, stars, written, delim, _, text = match.groups()
+        if len(indent) >= 4 and not self.stack:
+            # With no item open to hold it, markdown reads this as code.
+            return line, None
         popped = None
         while self.stack and self.stack[-1]["indent"] >= len(indent):
             popped = self.stack.pop()
