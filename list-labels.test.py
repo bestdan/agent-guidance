@@ -14,6 +14,12 @@ import tempfile
 
 hook = os.environ["HOOK"]
 root = os.environ["ROOT"]
+sys.path.insert(0, os.path.join(root, "hooks"))
+from stop_turn import CORRECTION, FULL_REPLY  # noqa: E402
+
+# The runner may itself be a scripted session, which changes the wording.
+os.environ.pop("CLAUDE_CODE_ENTRYPOINT", None)
+
 fails = 0
 tmp = tempfile.mkdtemp(prefix="list-labels.")
 
@@ -128,6 +134,18 @@ check("a transcript reply blocks", "block",
 check("an unparsable payload is quiet", (0, None), fire("not json"))
 
 code, body = fire({"hook_event_name": "Stop", "last_assistant_message": incident})
+# Without it the agent rewrites the whole reply below the one on screen.
+check("the block asks for a marked correction, not a second copy", True,
+      CORRECTION in (body or {}).get("reason", ""))
+# A script reads only the last message: a bare correction would lose the answer.
+# An app driving `claude -p` for a person sets its own entrypoint.
+for entry, whole in (("sdk-cli", True), ("t3-code", False)):
+    os.environ["CLAUDE_CODE_ENTRYPOINT"] = entry
+    _, other = fire({"hook_event_name": "Stop", "last_assistant_message": incident})
+    got = (other or {}).get("reason", "")
+    check("entrypoint %s asks for the whole reply: %s" % (entry, whole),
+          (whole, not whole), (FULL_REPLY in got, CORRECTION in got))
+del os.environ["CLAUDE_CODE_ENTRYPOINT"]
 check("the block reason names the rule", True,
       "Give each list label in a reply one meaning" in (body or {}).get("reason", ""))
 with open(os.path.join(root, "portable.md")) as fh:

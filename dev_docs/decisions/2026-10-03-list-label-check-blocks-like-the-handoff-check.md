@@ -6,6 +6,10 @@ convention: ../conventions.md
 
 # The list-label check rides `Stop` and blocks once, like the hand-off check
 
+> [!NOTE] 2026-12-23: the block now asks for a short marked correction, not a
+> second copy of the reply
+> (`2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md`).
+
 ## Context
 
 The user answers a reply by its labels, as in "do 2" or "3b". One reply listed four

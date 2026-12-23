@@ -14,6 +14,12 @@ import tempfile
 
 hook = os.environ["HOOK"]
 root = os.environ["ROOT"]
+sys.path.insert(0, os.path.join(root, "hooks"))
+from stop_turn import CORRECTION  # noqa: E402
+
+# The runner may itself be a scripted session, which changes the wording.
+os.environ.pop("CLAUDE_CODE_ENTRYPOINT", None)
+
 fails = 0
 
 
@@ -175,6 +181,9 @@ check("stop_hook_active silences it", "quiet",
       verdict(incident, stop_hook_active=True))
 
 code, body = fire({"hook_event_name": "Stop", "last_assistant_message": incident})
+# Without it the agent rewrites the whole reply below the one on screen.
+check("the block asks for a marked correction, not a second copy", True,
+      CORRECTION in (body or {}).get("reason", ""))
 check("the block reason names the rule", True,
       "A handoff is a file" in (body or {}).get("reason", ""))
 check("the block carries a message for the user", True,

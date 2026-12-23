@@ -14,6 +14,12 @@ import tempfile
 
 hook = os.environ["HOOK"]
 root = os.environ["ROOT"]
+sys.path.insert(0, os.path.join(root, "hooks"))
+from stop_turn import CORRECTION  # noqa: E402
+
+# The runner may itself be a scripted session, which changes the wording.
+os.environ.pop("CLAUDE_CODE_ENTRYPOINT", None)
+
 fails = 0
 tmp = tempfile.mkdtemp(prefix="bare-refs.")
 
@@ -268,6 +274,9 @@ check("the block reason names each reference", True,
       all(r in reason for r in ("#1179", "PRE-1056", "#1330")))
 check("the block reason leaves out a reference link-refs.sh links", False,
       "bestdan/agent-guidance#135" in reason)
+# Without it the agent rewrites the whole reply below the one on screen.
+check("the block asks for a marked correction, not a second copy", True,
+      CORRECTION in (body or {}).get("reason", ""))
 check("the block reason names the rule", True,
       "make every reference I may open a link I can click" in reason)
 with open(os.path.join(root, "portable.md")) as fh:

@@ -15,7 +15,7 @@ import sys
 from ref_links import (kinds_for, names_other_repo, open_segments, origin_repo,
                        prose_lines, references, tracker_sites, unkinded,
                        url_for)
-from stop_turn import turn_text
+from stop_turn import correction, turn_text
 
 
 def findings(text, resolve=None):
@@ -77,7 +77,7 @@ def main():
     if found:
         reasons.append(
             "That reply names " + listed(found) + " without a link, so the "
-            "user cannot open them. Re-issue the reply with each reference as "
+            "user cannot open them. Write each one as "
             "a markdown link, the reference as the link text: "
             "`[PR #543](https://github.com/<owner>/<repo>/pull/543)`. Build a "
             "GitHub URL from the repo's `origin` remote and a tracker URL from "
@@ -85,7 +85,7 @@ def main():
             "If a reference has no URL you can get, leave it bare and say so "
             "in one line. If a match is not a reference at all, a hex colour "
             "such as #123456 or a code identifier, say so in one line instead "
-            "of re-issuing, and write such values in code ticks from now on: "
+            "of linking it, and write such values in code ticks from now on: "
             "code spans are skipped. The rule is the `make every reference I "
             "may open a link I can click` bullet in portable.md."
         )
@@ -93,8 +93,8 @@ def main():
         reasons.append(
             "That reply names " + listed(kindless) + " without saying whether "
             "each is a PR or an issue, and GitHub numbers both from one "
-            "sequence (discussions too). Re-issue it with the kind word "
-            "before every number: "
+            "sequence (discussions too). Put the kind word before "
+            "its number, in the same place as its link if it needs one: "
             "`issue #1612`, `PR #1624`, `issues #1613 and #1614`, in prose, "
             "tables, link text and plain-text diagrams alike. When you do not "
             "know the kind, `gh api repos/<owner>/<repo>/issues/<n> --jq "
@@ -106,10 +106,9 @@ def main():
         )
     json.dump({
         "decision": "block",
-        "reason": " ".join(reasons) + " Say that the earlier version is "
-        "replaced.",
+        "reason": " ".join(reasons) + correction(),
         "systemMessage": "That reply left references unlinked or without "
-        "their kind; a corrected version follows.",
+        "their kind; the follow-up gives them.",
     }, sys.stdout)
 
 

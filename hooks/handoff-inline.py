@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from stop_turn import turn_text
+from stop_turn import correction, turn_text
 
 # More lines than this in one block reads as a body, not a pointer. The pointer
 # the rule asks for is one line.
@@ -140,11 +140,11 @@ def main():
         "Write the "
         "handoff to $HOME/src/worktrees/<repo>/.handoffs/YYYY-MM-DD-<topic>.md, "
         "beside the repo's worktrees and outside every checkout. Then "
-        "re-issue it as one line in one fenced code block, such as `Read "
-        "<absolute path> and follow it.`, and say that the pasted version is "
-        "replaced. The rule is the "
+        "give the pointer as one line in one fenced code block, such as `Read "
+        "<absolute path> and follow it.` The rule is the "
         "`A handoff is a file` bullet in portable.md; the "
         "agent-guidance:handoff skill carries the steps."
+        + correction()
     )
     json.dump({
         "decision": "block",

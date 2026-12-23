@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from stop_turn import turn_text
+from stop_turn import correction, turn_text
 
 LIMIT = 100
 
@@ -103,11 +103,12 @@ def main():
         "A command you handed the user will not survive a copy out of the "
         "terminal:\n" + listed + "\n"
         "Some terminals keep a soft wrap as a real newline in the copy, so the "
-        "shell runs each fragment as its own command. Re-issue each one in a "
+        "shell runs each fragment as its own command. Give each one in a "
         "form that fits on one line: move a long path to a short fixed one, or "
         "write the command to a script at a short path and hand over "
-        "`! bash <that path>`. Say that the earlier version is replaced. The "
-        "rule is the `A command you hand me to run` bullet in portable.md."
+        "`! bash <that path>`. The rule is the `A command you hand me to run` "
+        "bullet in portable.md."
+        + correction()
     )
     json.dump({
         "decision": "block",
