@@ -1,5 +1,5 @@
 """What a tracker key looks like. Imported by the hook programs beside this file
-that look for one: prose-context.py in a code comment, bare-refs.py in a reply.
+that look for one: prose-context.py in a code comment, ref_links.py in a reply.
 One copy, so the two cannot disagree about what counts as a key.
 """
 
@@ -17,8 +17,7 @@ KEY = re.compile(r"(?<![A-Za-z0-9_-])([A-Z]{2,10})-(\d{1,6})(?![0-9])")
 # Snapshot, not a closed set: a prefix nobody listed produces a pointer that a
 # reader dismisses, and a tracker key sharing a name with a standard goes
 # unreported. A missing prefix costs a dismissed pointer in prose-context.py
-# but one forced re-issue of the reply in bare-refs.py, so add one when a
-# reply trips on it.
+# and, where every prefix has a tracker URL, a wrong link in link-refs.py.
 NOT_TRACKERS = {
     "AES", "ANSI", "ASCII", "BCP", "COVID", "CP", "CVE", "CWE", "DDR", "DSA",
     "EC", "ECMA", "EUC", "GB", "GMT", "GPT", "HTTP", "IEC", "IEEE", "IPV",

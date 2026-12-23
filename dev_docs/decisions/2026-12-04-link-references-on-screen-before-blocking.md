@@ -6,6 +6,10 @@ convention: ../conventions.md
 
 # Link references on screen, and block only on the ones that cannot be linked
 
+> [!NOTE] 2026-12-23: linking on screen stands; the block on what it
+> could not link is removed, and a `#NN` beside another repo is now linked when
+> its repo can be told (`2026-12-23-links-are-fixed-on-screen-only.md`).
+
 ## Context
 
 `hooks/bare-refs.sh` blocked every reply that left a `#NN`, an `owner/repo#NN`

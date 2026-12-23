@@ -6,6 +6,9 @@ convention: ../conventions.md
 
 # A Stop hook asks for a marked correction, not a second copy of the reply
 
+> [!NOTE] 2026-12-23: the link check, `bare-refs`, is removed. The other three
+> checks keep the correction described here (`2026-12-23-links-are-fixed-on-screen-only.md`).
+
 ## Context
 
 Four hooks block on `Stop`, when the reply is already on screen.

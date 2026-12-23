@@ -201,7 +201,7 @@ if ext in MARKDOWN:
 if not new:
     sys.exit(0)
 
-# KEY and NOT_TRACKERS live in tracker_keys.py, shared with bare-refs.py.
+# KEY and NOT_TRACKERS live in tracker_keys.py, shared with ref_links.py.
 
 
 def comment_at(line):

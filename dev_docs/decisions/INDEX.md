@@ -4,6 +4,7 @@
 
 | Date       | Decision                                                                                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-23 | [References are fixed on screen only, and no `Stop` hook checks them](2026-12-23-links-are-fixed-on-screen-only.md)                                           |
 | 2026-12-23 | [A Stop hook asks for a marked correction, not a second copy of the reply](2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md)                |
 | 2026-12-12 | [Name the kind on screen, and never re-issue a reply for a kind alone](2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md)                           |
 | 2026-12-04 | [Link references on screen, and block only on the ones that cannot be linked](2026-12-04-link-references-on-screen-before-blocking.md)                        |

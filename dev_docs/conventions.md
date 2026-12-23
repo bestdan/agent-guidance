@@ -110,38 +110,33 @@ hook reads the reply through `hooks/stop_turn.py`
 `hooks/link-refs.sh` links each PR, issue or ticket reference on screen as the
 reply streams, on `MessageDisplay`. It rewrites only what is shown: the
 transcript keeps the bare text. It links `owner/repo#NN`, unless the repo
-part ends in a file extension such as `.md`, which makes it a path. It links
-a bare `#NN` to the GitHub `origin` when the message names no other repo, and
-a tracker key when `AGENT_GUIDANCE_TRACKER_URLS` gives its site. That variable is
+part ends in a file extension such as `.md`, which makes it a path. A bare
+`#NN` goes to the repo the message names with that number. Failing that it goes
+to the GitHub `origin`, when the message names no other repo or GitHub says
+`origin` has the number. It links a tracker key when `AGENT_GUIDANCE_TRACKER_URLS` gives its site. That variable is
 machine-local, because a tracker host is private and this repo is public.
 
-`hooks/bare-refs.sh` reports a PR, issue or ticket reference the reply left
-without a link, outside code, quotes and links, that cannot be resolved from
-the whole message. It rides the same event and block-once contract. Both resolve a
-reference through `hooks/ref_links.py` and judge the same span, the turn's last
-message, so a reference left bare on screen in that message is always blocked
-on; earlier messages are not checked. One linked
-before a later batch named another repo is blocked on too, since that link may
-point at the wrong repo. It shares the tracker-key
-pattern with the comment check in `hooks/prose-context.sh` through
-`hooks/tracker_keys.py`, so the two cannot disagree about what a key is.
+It shares the tracker-key pattern with the comment check in
+`hooks/prose-context.sh` through `hooks/tracker_keys.py`, so the two cannot
+disagree about what a key is.
 
-The same hook reports a GitHub reference that does not say whether it is an
-issue or a PR, through `unkinded` in `hooks/ref_links.py`. GitHub numbers both
-from one sequence, and a link still shows only the number, so linking does not
-settle it. `link-refs.sh` puts the kind on screen before each such reference
-whose kind one `gh` GraphQL call per batch finds, and caches what it finds.
-`bare-refs.sh` reads only that cache: a reference it knows was shown with its
-kind. A missing kind alone never blocks: it warns the user, and joins the
-reason when the reply is blocked for a link anyway
-(`decisions/2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md`). A reference counts as kinded when
-the word right before it is a kind (`PR`, `issue`, `pull request`,
-`discussion`, a plural, or a closing keyword such as `Closes`), or when it
-follows a kinded one across a list join (a comma, `and` or `or`). A link counts
-by its text, code spans in it included. The check reads prose and the lines of
-a fence with no language or tagged `text` or `txt`, because a plain-text diagram is where a list of issues and PRs most often loses the
-distinction. A fence tagged `console`, `log` or a language holds output copied
-as it stands, and is skipped.
+The same hook puts the kind on screen before each GitHub reference that does not
+say whether it is an issue or a PR. GitHub numbers both from one sequence, and a
+link still shows only the number, so linking does not settle it. One `gh` GraphQL
+call per batch finds the kinds, and a cache keeps them
+(`decisions/2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md`). A
+reference counts as kinded when the word right before it is a kind (`PR`,
+`issue`, `pull request`, `discussion`, a plural, or a closing keyword such as
+`Closes`), or when it follows a kinded one across a list join (a comma, `and` or
+`or`). A link counts by its text, code spans in it included. The check reads
+prose and the lines of a fence with no language or tagged `text` or `txt`,
+because a plain-text diagram is where a list of issues and PRs most often loses
+the distinction. A fence tagged `console`, `log` or a language holds output
+copied as it stands, and is skipped.
+
+No `Stop` hook checks references. A missing link is common enough that a second
+message about it costs more than the link, so what the screen cannot resolve
+stays bare (`decisions/2026-12-23-links-are-fixed-on-screen-only.md`).
 
 `hooks/handoff-inline.sh` reports a handoff pasted into the reply instead of
 written to a file: a fenced block or blockquote of more than three lines that
