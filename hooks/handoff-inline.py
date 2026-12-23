@@ -141,8 +141,7 @@ def main():
         "handoff to $HOME/src/worktrees/<repo>/.handoffs/YYYY-MM-DD-<topic>.md, "
         "beside the repo's worktrees and outside every checkout. Then "
         "re-issue it as one line in one fenced code block, such as `Read "
-        "<absolute path> and follow it.`, and say that the pasted version is "
-        "replaced. The rule is the "
+        "<absolute path> and follow it.` The rule is the "
         "`A handoff is a file` bullet in portable.md; the "
         "agent-guidance:handoff skill carries the steps."
         + correction()
