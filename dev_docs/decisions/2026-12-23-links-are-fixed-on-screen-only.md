@@ -6,6 +6,8 @@ convention: ../conventions.md
 
 # References are fixed on screen only, and no `Stop` hook checks them
 
+> [!NOTE] 2026-12-23: list numbers are now fixed on screen too (`2026-12-23-list-numbers-are-relabelled-on-screen.md`).
+
 ## Context
 
 `hooks/bare-refs.sh` blocked on `Stop` when a reply left a reference unlinked.

@@ -9,6 +9,11 @@ convention: ../conventions.md
 > [!NOTE] 2026-12-23: the link check, `bare-refs`, is removed. The other three
 > checks keep the correction described here (`2026-12-23-links-are-fixed-on-screen-only.md`).
 
+> [!NOTE] 2026-12-23: the short correction is replaced by the whole reply under a
+> heading, and list numbers are fixed on screen
+> (`2026-12-23-list-numbers-are-relabelled-on-screen.md`). The separate wording for
+> scripted runs stands.
+
 ## Context
 
 Four hooks block on `Stop`, when the reply is already on screen.

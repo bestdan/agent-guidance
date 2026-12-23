@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # MessageDisplay hook. Links each PR, issue or ticket reference in a reply on
-# screen, as the reply is shown. `portable.md`: "In a reply to me, make every
+# screen, as the reply is shown, and relabels a list number that names two items. `portable.md`: "In a reply to me, make every
 # reference I may open a link I can click."
 #
 # What it links, in link-refs.py beside this file, through ref_links.py:
@@ -26,11 +26,17 @@
 # links nothing there. With no `gh`, or no answer, the reference is shown as it
 # was.
 #
+# It relabels list numbers through list_labels.py, for the `portable.md` bullet
+# "Give each list label in a reply one meaning": a second list that repeats a
+# number shows `B1`, and a numbered list inside a numbered item shows `3a`. Code
+# and blockquotes are left as written. The labels are saved, and
+# hooks/label-context.sh gives them to the agent with the user's next message.
+#
 # Why a display hook. Only Stop sees the finished reply, and by then it is on
-# screen, so a Stop hook could only ask for a second message about a link. This
+# screen, so a Stop hook could only ask for a second message. This
 # runs while the reply streams and replaces the text shown. The change is
-# display-only: the transcript, and what the agent reads back, keep the bare
-# text.
+# display-only: the transcript, and what the agent reads back, keep the text as
+# written.
 #
 # A batch is whole lines, except the last batch of a message, which may end
 # mid-line. What an earlier batch opened or named is kept per message in a

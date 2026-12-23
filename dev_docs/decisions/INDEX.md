@@ -4,6 +4,7 @@
 
 | Date       | Decision                                                                                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-23 | [List numbers are relabelled on screen, and a `Stop` block asks for the whole reply](2026-12-23-list-numbers-are-relabelled-on-screen.md)                     |
 | 2026-12-23 | [References are fixed on screen only, and no `Stop` hook checks them](2026-12-23-links-are-fixed-on-screen-only.md)                                           |
 | 2026-12-23 | [A Stop hook asks for a marked correction, not a second copy of the reply](2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md)                |
 | 2026-12-12 | [Name the kind on screen, and never re-issue a reply for a kind alone](2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md)                           |
@@ -13,7 +14,6 @@
 | 2026-11-09 | [A directory's index is generated from its records, and the layout check fails while it is stale](2026-11-09-directory-indexes-are-generated-and-checked.md)  |
 | 2026-10-15 | [A public repo names no private repo](2026-10-15-a-public-repo-names-no-private-repo.md)                                                                      |
 | 2026-10-14 | ["Handoff" means a file, and a cue-phrase hook backs it](2026-10-14-handoff-means-a-file.md)                                                                  |
-| 2026-10-03 | [The list-label check rides `Stop` and blocks once, like the hand-off check](2026-10-03-list-label-check-blocks-like-the-handoff-check.md)                    |
 | 2026-09-27 | [The layout checker finds a monorepo's package `dev_docs/` itself](2026-09-27-the-checker-discovers-package-dev-docs.md)                                      |
 | 2026-09-27 | [In a monorepo, a decision goes in the package whose code it constrains](2026-09-27-a-decision-lives-with-the-code-it-constrains.md)                          |
 | 2026-09-25 | [The hand-off command check rides a `Stop` hook and blocks the stop once](2026-09-25-handoff-command-check-rides-a-stop-hook/)                                |
@@ -53,6 +53,7 @@
 
 ## Superseded and deprecated
 
-| Date       | Decision                                                                                                                 | Status                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| 2026-10-14 | [Describe a mechanism only in the repo that ships it](2026-10-14-describe-a-mechanism-only-in-the-repo-that-ships-it.md) | superseded by [A public repo names no private repo](2026-10-15-a-public-repo-names-no-private-repo.md) |
+| Date       | Decision                                                                                                                                   | Status                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-14 | [Describe a mechanism only in the repo that ships it](2026-10-14-describe-a-mechanism-only-in-the-repo-that-ships-it.md)                   | superseded by [A public repo names no private repo](2026-10-15-a-public-repo-names-no-private-repo.md)                                                  |
+| 2026-10-03 | [The list-label check rides `Stop` and blocks once, like the hand-off check](2026-10-03-list-label-check-blocks-like-the-handoff-check.md) | superseded by [List numbers are relabelled on screen, and a `Stop` block asks for the whole reply](2026-12-23-list-numbers-are-relabelled-on-screen.md) |

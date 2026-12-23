@@ -94,18 +94,13 @@ reaches the agent, and the agent corrects the command at once. It blocks once:
 the forced turn carries `stop_hook_active: true`, and the hook stays quiet then
 (`decisions/2026-09-25-handoff-command-check-rides-a-stop-hook/`).
 
-The blocked reply stays on screen, so no `Stop` hook asks for it again. Every
-block reason ends with `correction()` from `hooks/stop_turn.py`, which asks for a
-short follow-up under one `Correction to the reply above` heading, holding only
-the corrected items. In a scripted `claude -p` run it asks for the whole reply
-instead, because the caller reads only the last message
-(`decisions/2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md`).
-
-`hooks/list-labels.sh` reports a reply in which a list number names
-two items: two numbered lists that share a number, or a numbered list inside a
-numbered item. It reuses the command-copy check's event and its block-once contract. Each `Stop`
-hook reads the reply through `hooks/stop_turn.py`
-(`decisions/2026-10-03-list-label-check-blocks-like-the-handoff-check.md`).
+The blocked reply stays on screen, so every block reason ends with `correction()`
+from `hooks/stop_turn.py`. It asks for the whole reply again under one
+`Corrected reply (replaces the one above)` heading, so that the last message can
+be read alone. In a scripted `claude -p` run it asks for no heading, because the
+caller reads only the last message. A second copy costs the reader, so a fault the
+screen can fix does not go on `Stop`
+(`decisions/2026-12-23-list-numbers-are-relabelled-on-screen.md`).
 
 `hooks/link-refs.sh` links each PR, issue or ticket reference on screen as the
 reply streams, on `MessageDisplay`. It rewrites only what is shown: the
@@ -115,6 +110,12 @@ part ends in a file extension such as `.md`, which makes it a path. A bare
 to the GitHub `origin`, when the message names no other repo or GitHub says
 `origin` has the number. It links a tracker key when `AGENT_GUIDANCE_TRACKER_URLS` gives its site. That variable is
 machine-local, because a tracker host is private and this repo is public.
+
+The same hook relabels a list number that would name two items, through
+`hooks/list_labels.py`: a second list that repeats a number shows `B1`, and a
+numbered list inside item 3 shows `3a`. The transcript keeps the number the agent
+wrote, so `hooks/label-context.sh` adds the labels to the user's next message on
+`UserPromptSubmit`. Without it an answer of `B1` would name nothing the agent wrote.
 
 It shares the tracker-key pattern with the comment check in
 `hooks/prose-context.sh` through `hooks/tracker_keys.py`, so the two cannot

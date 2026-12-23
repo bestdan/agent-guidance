@@ -6,20 +6,17 @@ import json
 import os
 
 # What correction() asks for when a person is reading. The blocked reply stays on
-# screen, so a rewrite of it reads as a second copy with no visible start.
-# The heading marks where the correction begins, and is shared so that two hooks
-# blocking one reply ask for one correction.
-CORRECTION = (
-    " The reply is already on the user's screen and stays there, so do not "
-    "repeat it: write only the correction. Start with a `---` line, a blank "
-    "line, then the heading `## \u26a0\ufe0f Correction to the reply above`, once "
-    "even if several checks reported. Under it give only the corrected items, "
-    "each with enough words to recognise it, and nothing that was already "
-    "right. Say in one line that the rest of the reply stands."
+# screen, so the reply is written again whole, to be read alone, under a heading
+# that shows where it starts. Two hooks blocking one reply share the heading.
+CORRECTED_REPLY = (
+    " Write the whole reply again with these corrections made, so that it can "
+    "be read alone: not a list of changes, and nothing left out. Start with a "
+    "`---` line, a blank line, then the heading `## \u26a0\ufe0f Corrected reply "
+    "(replaces the one above)`, once even if several checks reported."
 )
 
 # What it asks for in a scripted `claude -p` run. The caller reads only the last
-# message, so a correction alone would lose the answer.
+# message, which must read as the only one.
 FULL_REPLY = (
     " This is a scripted run whose caller reads only your last message, so "
     "write the whole reply again with these corrections made, and do not "
@@ -33,12 +30,12 @@ def correction():
 
     Claude Code sets CLAUDE_CODE_ENTRYPOINT to `sdk-cli` for `claude -p` and
     keeps a value it inherits. An app that drives the same mode for a person
-    sets its own, so it gets CORRECTION, and so does a script started from
+    sets its own, so it gets CORRECTED_REPLY, and so does a script started from
     inside that app.
     """
     if os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "sdk-cli":
         return FULL_REPLY
-    return CORRECTION
+    return CORRECTED_REPLY
 
 
 def turn_text(hook):
