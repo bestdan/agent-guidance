@@ -238,6 +238,14 @@ check("a #NN the message gives to two repos stays bare",
       "PR [o/x#701](%s), PR [me/here#701](%s), PR #701"
       % (PULL % ("o/x", 701), PULL % ("me/here", 701)),
       shown(["PR o/x#701, PR me/here#701, PR #701"]))
+check("a #NN takes the repo a later line of the same batch gives it",
+      "PR [#701](%s) is open\nIt is PR [o/x#701](%s)\n"
+      % (PULL % ("o/x", 701), PULL % ("o/x", 701)),
+      shown(["PR #701 is open\nIt is PR o/x#701\n"]))
+check("a #NN with a leading zero is linked beside another repo",
+      "[PR o/x#704](%s) and [issue #0711](%s)"
+      % (PULL % ("o/x", 704), PULL % ("me/here", "0711")),
+      shown(["o/x#704 and #0711"]))
 check("a reference that names its kind gets no second one",
       "PR [#701](%s)" % (PULL % ("me/here", 701)), shown(["PR #701"]))
 

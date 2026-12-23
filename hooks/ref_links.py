@@ -404,6 +404,12 @@ def lookup_kinds(wanted):
     return found
 
 
+def _spelled(ref):
+    """ref with no leading zero in its number: `#07` and `#7` are one item."""
+    repo, _, number = ref.rpartition("#")
+    return "%s#%d" % (repo, int(number))
+
+
 def kinds_for(refs, home):
     """A function giving the kind word of each reference in refs it can tell,
     and None for the rest. What the cache lacks is asked of GitHub and saved."""
@@ -414,8 +420,8 @@ def kinds_for(refs, home):
             # `#07` is issue 7. A leading zero is no GraphQL Int literal, and
             # one bad literal fails the query for every number in the batch.
             number = str(int(ref.rpartition("#")[2]))
-            keyed[ref] = _key(repo, number)
-            wanted[keyed[ref]] = (repo, number)
+            key = keyed[_spelled(ref)] = _key(repo, number)
+            wanted[key] = (repo, number)
     if not keyed:
         # Most batches name no unkinded reference: skip reading the cache.
         return lambda ref: None
@@ -424,4 +430,4 @@ def kinds_for(refs, home):
     if found:
         kinds.update(found)
         _save_kinds(kinds)
-    return lambda ref: kinds.get(keyed.get(ref))
+    return lambda ref: kinds.get(keyed.get(_spelled(ref)))
