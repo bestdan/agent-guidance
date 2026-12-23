@@ -36,7 +36,7 @@ class Labeler:
         self.seen = state.get("seen", [])  # numbers shown with no letter
         self.taken = state.get("taken", [])  # letters in use
         # Open items, outermost first: indent, and for a numbered one its
-        # label, depth, number, whether it is bold, and how many numbered
+        # label, depth, whether it is bold, delimiter, and how many numbered
         # items it holds.
         self.stack = state.get("stack", [])
         # The numbered list last read outside any numbered item.
@@ -102,10 +102,14 @@ class Labeler:
             label = sub_label(parent["label"], depth, parent["children"])
         else:
             depth = 0
-            previous = popped if popped and popped.get("depth") == 0 else None
+            # Markdown starts a new list when the delimiter changes, so `1)`
+            # after `1.` is a second 1 on screen.
+            previous = popped if (popped and popped.get("depth") == 0
+                                  and popped["delim"] == delim) else None
             label = self._top(int(written), bold, previous)
         self.stack.append({"indent": len(indent), "label": label,
-                           "depth": depth, "bold": bold, "children": 0})
+                           "depth": depth, "bold": bold, "delim": delim,
+                           "children": 0})
         if label.isdigit():
             return line, None
         if bold:

@@ -64,6 +64,10 @@ for name, text, want in (
     ("a list that counts onto a number already shown",
      "2. a\n\nX\n\n1. b\n2. c\n3. d",
      "2. a\n\nX\n\n1. b\n- **B2.** c\n- **B3.** d"),
+    ("a list with another delimiter",
+     "1. a\n2. b\n1) c\n2) d", "1. a\n2. b\n- **B1)** c\n- **B2)** d"),
+    ("a list with another delimiter after a blank line",
+     "1. a\n\n1) b", "1. a\n\n- **B1)** b"),
     ("a letter the reply uses itself is not reused",
      "B1: x\n\n1. a\n\nX\n\n1. b", "B1: x\n\n1. a\n\nX\n\n- **C1.** b"),
     ("a bold number keeps its form",
@@ -86,6 +90,7 @@ for name, text, want in (
 for name, text in (
     ("one list", "1. a\n2. b\n   - x\n3. c"),
     ("a list continued after a paragraph", "1. a\n2. b\n\nX\n\n3. c"),
+    ("another delimiter that counts on", "1. a\n2) b"),
     ("a list written 1. 1. 1., which markdown counts up", "1. a\n1. b\n1. c"),
     ("a version number at the margin", "1. a\n\n1.2 is the version."),
     ("labels the reply wrote itself", "1. a\n\n- **Q1.** b\n- **Q2.** c"),

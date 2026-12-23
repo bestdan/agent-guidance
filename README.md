@@ -50,7 +50,9 @@ Claude Code's `SessionStart`, and the hooks that run before a call on `PreToolUs
 two matchers: `Write|Edit` carries the `dev_docs/` pointer and the prose
 checks, and `Bash` carries the `gh` guard. It registers the hooks that
 run when a reply ends on `Stop`, because only that event sees the finished reply,
-the linker, which changes a reply as it is shown, on `MessageDisplay`, and the hook that tells the agent which list labels were shown on `UserPromptSubmit`. Each hook is a shell wrapper beside a
+the linker, which changes a reply as it is shown, on `MessageDisplay`, and the
+hook that tells the agent which list labels were shown on `UserPromptSubmit`.
+Each hook is a shell wrapper beside a
 `.py` file that holds its program. The root `plugin.json` follows the
 [Agent Plugins](https://agent-plugins.org) layout for harnesses that read it.
 
