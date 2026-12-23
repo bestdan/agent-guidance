@@ -90,7 +90,7 @@ in the reply that just ended when the command will not survive a copy.
 Its trigger is in the reply text, and no `PreToolUse` event sees that text.
 `Stop` fires after the reply is on screen, so the hook cannot keep a bad command
 from the user. It returns `decision: block`, the one output of a `Stop` hook that
-reaches the agent, and the agent re-issues the command at once. It blocks once:
+reaches the agent, and the agent corrects the command at once. It blocks once:
 the forced turn carries `stop_hook_active: true`, and the hook stays quiet then
 (`decisions/2026-09-25-handoff-command-check-rides-a-stop-hook/`).
 
