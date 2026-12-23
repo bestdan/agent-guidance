@@ -16,8 +16,9 @@ further up. They asked for the reply to be printed again whole under a clear
 header, or for the repeat to be prevented.
 
 Relabelling on screen, as links are fixed, was turned down earlier because the
-agent would not know the labels the user answers by. A `UserPromptSubmit` hook can
-tell it.
+agent would not know the labels the user answers by
+(`2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md`,
+Alternatives). A `UserPromptSubmit` hook can tell it.
 
 ## Decision
 
@@ -25,9 +26,9 @@ tell it.
   `hooks/list_labels.py`. The first numbered list keeps its numbers. A later list
   that would repeat one shows `B1`, `B2`. A numbered list inside item 3 shows
   `3a`, `3b`. A letter the reply already uses for its own labels is skipped.
-- `hooks/label-context.sh` runs on `UserPromptSubmit` and adds the labels of the
-  last reply that had any to the user's message, each with the item's opening
-  words.
+- `hooks/label-context.sh` runs on `UserPromptSubmit` and adds the labels shown in
+  the last turn, from its last message that had any, to the user's message, each
+  with the item's opening words.
 - `hooks/list-labels.sh` is removed from `Stop`.
 - The two checks left on `Stop`, for commands and pasted handoffs, have no fix on
   screen. `correction()` asks for the whole reply again, under the heading
