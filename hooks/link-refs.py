@@ -147,10 +147,12 @@ def main():
 
     # Looked up once for the whole batch, so a reply naming ten numbers costs
     # one `gh` call, and none once the cache has them. With another repo in the
-    # reply, the answer also decides whether a bare `#N` is origin's.
+    # reply, the answer also decides whether a bare `#N` is origin's, unless the
+    # reply gives that number a repo itself.
     refs = unkinded_refs(delta, scanner)
     if foreign:
-        refs |= bare_refs(delta, scanner)
+        refs |= {ref for ref in bare_refs(delta, scanner)
+                 if str(int(ref[1:])) not in items}
     asked = set(saved.get("asked", []))
     kind_of = kinds_for(refs, likely, asked)
 

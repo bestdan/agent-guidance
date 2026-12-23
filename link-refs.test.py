@@ -262,6 +262,10 @@ before = gh_calls()
 shown(["See o/x#704.\n", "#798 one\n", "#798 two\n", "#798 three\n"])
 check("a number GitHub does not know is asked once a message", 1, gh_calls() - before)
 before = gh_calls()
+shown(["See https://github.com/o/y/issues/9, PR [#797](https://github.com/me/here/pull/797).\n",
+       "On PR #797"])
+check("a kinded number the message gives a repo asks nothing", 0, gh_calls() - before)
+before = gh_calls()
 shown(["Issue #712 and PR #713."])
 check("a batch whose references all name a kind asks nothing", 0, gh_calls() - before)
 check("a leading zero does not cost the batch its kinds",
