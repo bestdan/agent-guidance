@@ -28,7 +28,7 @@ Their rules stay in `portable.md`, which the agent reads at session start.
 `hooks/link-refs.sh` resolves a bare `#NN` beside another repo's name. It takes
 the repo the message names with that number, as `owner/repo#NN` or by URL. With
 none, it takes `origin` when the kind lookup says `origin` has the number.
-Otherwise the reference is shown bare.
+Otherwise the reference is shown bare, and so it is when the lookup fails.
 
 ## Consequences
 

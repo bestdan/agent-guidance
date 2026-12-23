@@ -256,6 +256,9 @@ before = gh_calls()
 shown(["#710, #711 and #799."])
 check("one batch asks once, however many numbers it holds", 1, gh_calls() - before)
 before = gh_calls()
+shown(["See o/x#704.\n", "#798 one\n", "#798 two\n", "#798 three\n"])
+check("a number GitHub does not know is asked once a message", 1, gh_calls() - before)
+before = gh_calls()
 shown(["Issue #712 and PR #713."])
 check("a batch whose references all name a kind asks nothing", 0, gh_calls() - before)
 check("a leading zero does not cost the batch its kinds",
@@ -331,7 +334,7 @@ def no_cache():
 def uncached(refs, origin):
     """What kinds_for answers for #42, or the error when it read the cache."""
     try:
-        return ref_links.kinds_for(refs, lambda number: origin)("#42")
+        return ref_links.kinds_for(refs, lambda number: origin, set())("#42")
     except AssertionError as err:
         return str(err)
 

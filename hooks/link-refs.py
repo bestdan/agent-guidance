@@ -151,7 +151,8 @@ def main():
     refs = unkinded_refs(delta, scanner)
     if foreign:
         refs |= bare_refs(delta, scanner)
-    kind_of = kinds_for(refs, likely)
+    asked = set(saved.get("asked", []))
+    kind_of = kinds_for(refs, likely, asked)
 
     def home(number):
         if foreign and number not in items and kind_of("#" + number) is None:
@@ -163,7 +164,7 @@ def main():
         state["messages"].pop(message, None)
     else:
         state["messages"][message] = dict(scanner.state(), foreign=foreign,
-                                         items=items)
+                                         items=items, asked=sorted(asked))
     save_state(path, state)
 
     if shown != delta:

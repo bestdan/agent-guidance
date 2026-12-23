@@ -410,9 +410,12 @@ def _spelled(ref):
     return "%s#%d" % (repo, int(number))
 
 
-def kinds_for(refs, home):
+def kinds_for(refs, home, asked):
     """A function giving the kind word of each reference in refs it can tell,
-    and None for the rest. What the cache lacks is asked of GitHub and saved."""
+    and None for the rest. What the cache lacks is asked of GitHub and saved.
+    asked is the set of keys already put to GitHub for this message. They are
+    not asked again, and the ones asked here are added to it: a number GitHub
+    does not know would otherwise hold up every batch that repeats it."""
     keyed, wanted = {}, {}
     for ref in refs:
         repo = repo_of(ref, home)
@@ -426,7 +429,9 @@ def kinds_for(refs, home):
         # Most batches name no unkinded reference: skip reading the cache.
         return lambda ref: None
     kinds = load_kinds()
-    found = lookup_kinds({wanted[k] for k in keyed.values() if k not in kinds})
+    new = {k for k in keyed.values() if k not in kinds and k not in asked}
+    asked |= new
+    found = lookup_kinds({wanted[k] for k in new})
     if found:
         kinds.update(found)
         _save_kinds(kinds)
