@@ -129,6 +129,9 @@ for name, text, want in (
     check("a list across " + name, want,
           show("fence", text.splitlines(True)))
 show("t1", (incident + skipped).splitlines(True))
+# The saved labels go into the next prompt, so no other user may write them.
+check("the saved state is private to the user", 0o700, os.stat(
+    os.path.join(tmp, "agent-guidance-link-refs")).st_mode & 0o777)
 code, said = fire("label-context.sh", {"session_id": "s", "prompt": "B2 yes"})
 context = said.get("additionalContext", "")
 check("the next prompt tells the agent each label", (0, True, True, False),

@@ -41,7 +41,10 @@ def load_state(path, turn):
 
 def save_state(path, state):
     try:
-        os.makedirs(STATE_DIR, exist_ok=True)
+        # Private: it holds words from the reply, and label-context.py puts them
+        # in the next prompt. chmod covers a directory an older version made.
+        os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+        os.chmod(STATE_DIR, 0o700)
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(state, fh)
