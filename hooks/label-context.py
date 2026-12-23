@@ -23,7 +23,9 @@ def main():
         "In your last turn some list numbers named two items, so the user's "
         "screen showed these labels instead of the numbers you wrote:\n"
         + "\n".join("- %s: %s" % (label, text) for label, text in labels)
-        + "\nEvery item not listed here kept the number you wrote. Read "
+        + "\nThey are from the last message of that turn that needed labels. "
+        "Every other item in that message kept the number you wrote. An earlier "
+        "message of the turn may have shown labels too, which are not listed. Read "
         "the user's answer by these labels, and use them if you name an item."
     )
     json.dump({"hookSpecificOutput": {
