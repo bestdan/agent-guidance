@@ -19,11 +19,17 @@
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/list-labels.sh"
-          },
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/handoff-inline.sh"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/handoff-inline.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/label-context.sh"
           }
         ]
       }

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Links each PR, issue or ticket reference in a reply as it is shown. Run by
+"""Links each PR, issue or ticket reference in a reply as it is shown, and
+relabels a list number that would name two items. Run by
 hooks/link-refs.sh.
 
 Reads the MessageDisplay payload from PAYLOAD and writes the hook response on
@@ -11,8 +12,9 @@ import json
 import os
 import re
 import sys
-import tempfile
 
+from display_state import STATE_DIR, state_path
+from list_labels import Labeler
 from ref_links import (Scanner, add_kinds, kinds_for, named_items,
                        names_other_repo, open_segments, origin_repo, references, tracker_sites,
                        unkinded_in_line, url_for)
@@ -20,8 +22,9 @@ from ref_links import (Scanner, add_kinds, kinds_for, named_items,
 # One small file per session, overwritten as the session goes. It carries what
 # a batch cannot see on its own: whether an earlier batch of the same message
 # opened a fenced block, named a repo other than origin, or said which repo a
-# number is in. All are kept per message.
-STATE_DIR = os.path.join(tempfile.gettempdir(), "agent-guidance-link-refs")
+# number is in, and which list labels are used. All are kept per message.
+# `labels` holds the labels shown for the turn's last reply that needed any, for
+# label-context.py.
 
 
 def load_state(path, turn):
@@ -92,16 +95,16 @@ def bare_refs(delta, scanner):
             for _, _, ref in references(segment) if ref.startswith("#")}
 
 
-def rewrite(delta, scanner, resolve, kind_of):
-    """delta with its prose lines linked and the kind put before each GitHub
-    reference that kind_of knows. The body of a plain-text fence gets the kind
+def rewrite(delta, scanner, resolve, kind_of, relabel):
+    """delta with its prose lines relabelled and linked, and the kind put before
+    each GitHub reference that kind_of knows. The body of a plain-text fence gets the kind
     but no link. Line endings are kept as they are,
     and a final line without one is still rewritten."""
     out = []
     for body, ending in lines_of(delta):
         was_in_fence = scanner.in_fence
         if scanner.is_prose(body):
-            body = add_kinds(link_line(body, resolve), kind_of)
+            body = add_kinds(link_line(relabel(body), resolve), kind_of)
         elif was_in_fence and scanner.in_fence and scanner.fence_is_prose:
             body = add_kinds(body, kind_of)
         out.append(body + ending)
@@ -116,8 +119,7 @@ def main():
     delta = hook.get("delta")
     if not isinstance(delta, str) or not delta:
         return
-    session = re.sub(r"[^\w-]", "", str(hook.get("session_id", ""))) or "none"
-    path = os.path.join(STATE_DIR, session + ".json")
+    path = state_path(hook)
     state = load_state(path, hook.get("turn_id"))
 
     if not state["origin_known"]:
@@ -161,12 +163,25 @@ def main():
             return None
         return likely(number)
 
-    shown = rewrite(delta, scanner, lambda ref: url_for(ref, home, sites), kind_of)
+    labeler = Labeler(saved.get("list"))
+    labeler.reserve(delta)
+
+    def relabel(line):
+        shown_line, label = labeler.relabel(line)
+        if label:
+            if state.get("labels_of") != message:
+                state["labels_of"], state["labels"] = message, []
+            state["labels"].append(label)
+        return shown_line
+
+    shown = rewrite(delta, scanner, lambda ref: url_for(ref, home, sites),
+                    kind_of, relabel)
     if hook.get("final"):
         state["messages"].pop(message, None)
     else:
         state["messages"][message] = dict(scanner.state(), foreign=foreign,
-                                         items=items, asked=sorted(asked))
+                                         items=items, asked=sorted(asked),
+                                         list=labeler.state())
     save_state(path, state)
 
     if shown != delta:

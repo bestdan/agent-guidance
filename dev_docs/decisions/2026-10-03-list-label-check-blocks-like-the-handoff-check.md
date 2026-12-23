@@ -1,6 +1,7 @@
 ---
 created: 2026-10-03
-status: accepted
+status: superseded
+superseded_by: 2026-12-23-list-numbers-are-relabelled-on-screen.md
 convention: ../conventions.md
 ---
 
