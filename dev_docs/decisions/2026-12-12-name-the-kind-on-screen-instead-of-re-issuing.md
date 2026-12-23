@@ -7,8 +7,7 @@ convention: ../conventions.md
 # Name the kind on screen, and never re-issue a reply for a kind alone
 
 > [!NOTE] 2026-12-23: naming the kind on screen stands; the warning about
-> the rest is removed. No hook rides `Stop` any more
-> (`2026-12-23-a-reply-goes-out-once.md`).
+> the rest is removed (`2026-12-23-links-are-fixed-on-screen-only.md`).
 
 ## Context
 

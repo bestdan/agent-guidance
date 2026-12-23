@@ -1,13 +1,10 @@
 ---
 created: 2026-09-25
-status: deprecated
+status: accepted
 convention: ../../conventions.md
 ---
 
 # The hand-off command check rides a `Stop` hook and blocks the stop once
-
-> [!NOTE] 2026-12-23: deprecated, the check is removed. No hook rides `Stop` any more
-> (`../2026-12-23-a-reply-goes-out-once.md`).
 
 ## Context
 

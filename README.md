@@ -35,7 +35,10 @@ rather than as a placeholder.
 | `hooks/dev-docs-context.sh`  | Claude Code, before a `dev_docs/` write       | names `dev_docs_layout.md` and the directory's `README.md`, once a session                                                                                         |
 | `hooks/gh-body-guard.sh`     | Claude Code, before every Bash call           | denies a free-text `gh` argument the shell would run a substitution inside                                                                                         |
 | `hooks/prose-context.sh`     | Claude Code, before a write or edit           | a tracker key in an added comment; insider prose on a markdown write                                                                                               |
+| `hooks/copyable-command.sh`  | Claude Code, when a reply ends                | a `! <command>` too long, or too many lines, to survive a copy                                                                                                     |
+| `hooks/list-labels.sh`       | Claude Code, when a reply ends                | a list number that names two items in one reply                                                                                                                    |
 | `hooks/link-refs.sh`         | Claude Code, while a reply is shown           | links each reference it can resolve, and names the kind of each GitHub reference `gh` can look up, on screen only; tracker keys need `AGENT_GUIDANCE_TRACKER_URLS` |
+| `hooks/handoff-inline.sh`    | Claude Code, when a reply ends                | a handoff pasted into the reply as a long quote or code block                                                                                                      |
 | `dev_docs_layout.md`         | every harness, by name                        | how a repo's `dev_docs/` is laid out: directories, naming, front matter                                                                                            |
 | `testing.md`                 | every harness, by name                        | what makes a test worth writing, and when deleting one is the right change                                                                                         |
 | `build_the_machine.md`       | every harness, by name                        | when a model belongs on a workflow's runtime path, and keeping agents swappable                                                                                    |
@@ -45,8 +48,9 @@ rather than as a placeholder.
 The plugin is the repository root. `hooks/hooks.json` registers `inject.sh` on
 Claude Code's `SessionStart`, and the hooks that run before a call on `PreToolUse`, across
 two matchers: `Write|Edit` carries the `dev_docs/` pointer and the prose
-checks, and `Bash` carries the `gh` guard. `MessageDisplay` carries the
-linker, which changes a reply as it is shown. Each hook is a shell wrapper beside a
+checks, and `Bash` carries the `gh` guard. It registers the hooks that
+run when a reply ends on `Stop`, because only that event sees the finished reply,
+and the linker, which changes a reply as it is shown, on `MessageDisplay`. Each hook is a shell wrapper beside a
 `.py` file that holds its program. The root `plugin.json` follows the
 [Agent Plugins](https://agent-plugins.org) layout for harnesses that read it.
 

@@ -8,8 +8,7 @@ convention: ../conventions.md
 
 > [!NOTE] 2026-12-23: linking on screen stands; the block on what it
 > could not link is removed, and a `#NN` beside another repo is now linked when
-> its repo can be told. No hook rides `Stop` any more
-> (`2026-12-23-a-reply-goes-out-once.md`).
+> its repo can be told (`2026-12-23-links-are-fixed-on-screen-only.md`).
 
 ## Context
 

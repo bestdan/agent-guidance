@@ -1,13 +1,10 @@
 ---
 created: 2026-10-03
-status: deprecated
+status: accepted
 convention: ../conventions.md
 ---
 
 # The list-label check rides `Stop` and blocks once, like the hand-off check
-
-> [!NOTE] 2026-12-23: deprecated, the check is removed. No hook rides `Stop` any more
-> (`2026-12-23-a-reply-goes-out-once.md`).
 
 > [!NOTE] 2026-12-23: the block now asks for a short marked correction, not a
 > second copy of the reply

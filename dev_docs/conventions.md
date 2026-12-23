@@ -85,11 +85,27 @@ whose free-text flag would run a shell substitution, and
 and, on a markdown write, quotes the insider-prose rule once a session and
 reports a possible dangling reference.
 
-No hook rides `Stop`. That event fires after the reply is on screen, and its one
-way to reach the agent, `decision: block`, makes the agent send a second message.
-A rule about the reply text is fixed on screen while the reply streams, or left
-to its `portable.md` bullet
-(`decisions/2026-12-23-a-reply-goes-out-once.md`).
+Hooks whose trigger is in the reply text ride `Stop` instead. `hooks/copyable-command.sh` reports a `! <command>`
+in the reply that just ended when the command will not survive a copy.
+Its trigger is in the reply text, and no `PreToolUse` event sees that text.
+`Stop` fires after the reply is on screen, so the hook cannot keep a bad command
+from the user. It returns `decision: block`, the one output of a `Stop` hook that
+reaches the agent, and the agent corrects the command at once. It blocks once:
+the forced turn carries `stop_hook_active: true`, and the hook stays quiet then
+(`decisions/2026-09-25-handoff-command-check-rides-a-stop-hook/`).
+
+The blocked reply stays on screen, so no `Stop` hook asks for it again. Every
+block reason ends with `correction()` from `hooks/stop_turn.py`, which asks for a
+short follow-up under one `Correction to the reply above` heading, holding only
+the corrected items. In a scripted `claude -p` run it asks for the whole reply
+instead, because the caller reads only the last message
+(`decisions/2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md`).
+
+`hooks/list-labels.sh` reports a reply in which a list number names
+two items: two numbered lists that share a number, or a numbered list inside a
+numbered item. It reuses the command-copy check's event and its block-once contract. Each `Stop`
+hook reads the reply through `hooks/stop_turn.py`
+(`decisions/2026-10-03-list-label-check-blocks-like-the-handoff-check.md`).
 
 `hooks/link-refs.sh` links each PR, issue or ticket reference on screen as the
 reply streams, on `MessageDisplay`. It rewrites only what is shown: the
@@ -117,6 +133,19 @@ prose and the lines of a fence with no language or tagged `text` or `txt`,
 because a plain-text diagram is where a list of issues and PRs most often loses
 the distinction. A fence tagged `console`, `log` or a language holds output
 copied as it stands, and is skipped.
+
+No `Stop` hook checks references. A missing link is common enough that a second
+message about it costs more than the link, so what the screen cannot resolve
+stays bare (`decisions/2026-12-23-links-are-fixed-on-screen-only.md`).
+
+`hooks/handoff-inline.sh` reports a handoff pasted into the reply instead of
+written to a file: a fenced block or blockquote of more than three lines that
+addresses an agent picking up work. It rides the same event and block-once
+contract. Its cue phrases are a judgment, and "A hook when the trigger is
+mechanical; a skill when it is a judgment" below gives a judgment to a skill, so
+the hook is a backstop behind the `agent-guidance:handoff` skill and the
+`portable.md` bullet, not a replacement for them
+(`decisions/2026-10-14-handoff-means-a-file.md`).
 
 The route is Claude Code only, because Codex registers `SessionStart` alone. A
 hook is therefore an upgrade on a route both harnesses have, never the only

@@ -27,7 +27,7 @@
 # was.
 #
 # Why a display hook. Only Stop sees the finished reply, and by then it is on
-# screen, so a Stop hook could only have the agent send a second message. This
+# screen, so a Stop hook could only ask for a second message about a link. This
 # runs while the reply streams and replaces the text shown. The change is
 # display-only: the transcript, and what the agent reads back, keep the bare
 # text.
