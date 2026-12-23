@@ -1,6 +1,7 @@
 ---
 created: 2026-12-23
-status: accepted
+status: superseded
+superseded_by: 2026-12-23-a-reply-goes-out-once.md
 convention: ../conventions.md
 ---
 

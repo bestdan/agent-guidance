@@ -191,8 +191,7 @@ check("a tracker-shaped repo name links once, as the GitHub reference",
 
 
 # The kind. GitHub numbers issues and PRs from one sequence, so the word goes
-# in front of each number whose kind one `gh` call finds; bare-refs.sh then has
-# nothing to re-issue the reply for. Numbers 7xx are the ones fake_gh.py knows,
+# in front of each number whose kind one `gh` call finds. Numbers 7xx are the ones fake_gh.py knows,
 # so the cache they fill leaves every other case here as it was.
 PULL = "https://github.com/%s/issues/%s"
 check("a bare #NN gets its kind as well as its link",
@@ -221,8 +220,24 @@ for name, text in [
     check(name + " gets no kind", text, shown([text]))
 check("a number GitHub does not know is only linked",
       "[#799](%s)" % (PULL % ("me/here", 799)), shown(["#799"]))
-check("a bare #NN gets no kind when the message names another repo",
-      "#711 and [PR o/x#704](%s)" % (PULL % ("o/x", 704)), shown(["#711 and o/x#704"]))
+# Another repo in the message. The reported reply linked an item of another repo
+# and `[#27]` of its own, then said "#27" twice more: both stayed bare.
+check("a #NN origin has is linked beside another repo, its kind named or not",
+      "[issue #711](%s), issue [#711](%s). Also [PR o/x#704](%s)"
+      % (PULL % ("me/here", 711), PULL % ("me/here", 711), PULL % ("o/x", 704)),
+      shown(["#711, issue #711. Also o/x#704"]))
+check("a #NN means the item the message already linked, with no lookup needed",
+      "See https://github.com/o/y/issues/9, PR [#42](https://github.com/me/here/issues/42).\n"
+      "On PR [#42](%s)" % (ISSUE % ("me/here", 42)),
+      shown(["See https://github.com/o/y/issues/9, PR [#42](https://github.com/me/here/issues/42).\n",
+             "On PR #42"], kinds="not json"))
+check("a #NN the message gives to another repo links there, not to origin",
+      "PR [o/x#701](%s), then PR [#701](%s)" % (PULL % ("o/x", 701), PULL % ("o/x", 701)),
+      shown(["PR o/x#701, then PR #701"]))
+check("a #NN the message gives to two repos stays bare",
+      "PR [o/x#701](%s), PR [me/here#701](%s), PR #701"
+      % (PULL % ("o/x", 701), PULL % ("me/here", 701)),
+      shown(["PR o/x#701, PR me/here#701, PR #701"]))
 check("a reference that names its kind gets no second one",
       "PR [#701](%s)" % (PULL % ("me/here", 701)), shown(["PR #701"]))
 
@@ -256,7 +271,7 @@ def turn(messages, session=None, cwd=GH):
     return out
 
 
-# The "another repo" state is per message, the span bare-refs.sh judges: a
+# The "another repo" state is per message: a
 # repo named in an earlier message, or an earlier turn, holds nothing back.
 linked42 = "[#42](%s)" % (ISSUE % ("me/here", 42))
 check("a repo named in an earlier message of the turn does not hold #NN back",
@@ -305,10 +320,10 @@ def no_cache():
     raise AssertionError("the kind cache was read")
 
 
-def uncached(refs, foreign):
+def uncached(refs, origin):
     """What kinds_for answers for #42, or the error when it read the cache."""
     try:
-        return ref_links.kinds_for(refs, "me/here", foreign)("#42")
+        return ref_links.kinds_for(refs, lambda number: origin)("#42")
     except AssertionError as err:
         return str(err)
 
@@ -316,10 +331,9 @@ def uncached(refs, foreign):
 load_kinds, ref_links.load_kinds = ref_links.load_kinds, no_cache
 try:
     check("a batch with no unkinded reference leaves the cache alone", None,
-          uncached([], False))
-    # A bare #42 next to another repo's reference has no repo to look up.
+          uncached([], "me/here"))
     check("a batch whose references name no repo leaves the cache alone",
-          None, uncached(["#42"], True))
+          None, uncached(["#42"], None))
 finally:
     ref_links.load_kinds = load_kinds
 

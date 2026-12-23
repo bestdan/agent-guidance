@@ -1,8 +1,6 @@
 """Where a PR, issue or ticket reference is in a reply, and the URL it opens.
-Imported by the hook programs beside this file that act on one: bare-refs.py
-reports a reference left bare when a reply ends, and link-refs.py links it on
-screen while the reply is shown. One copy, so the two agree on what a reference
-is and on which ones can be linked: bare-refs.py blocks only on the rest.
+Imported by link-refs.py, which links each one on screen while the reply is
+shown.
 """
 
 import json
@@ -54,6 +52,13 @@ GITHUB_URL = re.compile(
     re.I,
 )
 
+# One issue, PR or discussion named by its URL, whatever text links to it.
+GITHUB_ITEM_URL = re.compile(
+    r"(?<![\w.-])(?:www\.)?github\.com/([\w.-]+/[\w.-]+)"
+    r"/(?:issues|pull|discussions)/(\d{1,7})(?!\d)",
+    re.I,
+)
+
 # File extensions that end a path far more often than a repo name, so that
 # `docs/guide.md#12`, a path with a numeric anchor, is not read as a repo.
 # A short list on purpose: repos such as `vercel/next.js` end in `.js`.
@@ -94,7 +99,7 @@ class Scanner:
         marker = FENCE.match(stripped)
         if self.in_fence:
             # A block closes only on a run of its opener's character at least
-            # as long, with nothing after it, as in copyable-command.py.
+            # as long, with nothing after it.
             if (marker is not None and marker.group(1)[0] == self.opener[0]
                     and len(marker.group(1)) >= len(self.opener)
                     and stripped == marker.group(1)):
@@ -116,14 +121,6 @@ class Scanner:
         if self.is_prose(line):
             return True
         return was_in_fence and self.in_fence and self.fence_is_prose
-
-
-def prose_lines(text):
-    """Yield each prose line of text, as Scanner.is_prose decides."""
-    scanner = Scanner()
-    for line in text.splitlines():
-        if scanner.is_prose(line):
-            yield line
 
 
 def open_segments(line):
@@ -198,15 +195,6 @@ def visible(line):
     return "".join(out), where
 
 
-def kind_lines(text):
-    """Yield each line a reader takes as prose: the lines prose_lines gives,
-    and the lines of a fenced block in PROSE_FENCES."""
-    scanner = Scanner()
-    for line in text.splitlines():
-        if scanner.reads_as_prose(line):
-            yield line
-
-
 def unkinded_in_line(line):
     """Yield (index, ref) for each GitHub reference in line that does not say
     whether it is a PR or an issue, where index is the position in line the
@@ -228,17 +216,6 @@ def unkinded_in_line(line):
         if len(match.group(3)) < MIN_DIGITS or kinded:
             continue
         yield where[start], match.group(1)
-
-
-def unkinded(text):
-    """Yield each GitHub reference that text names without saying whether it
-    is a PR or an issue, once, in order, as unkinded_in_line decides."""
-    seen = set()
-    for line in kind_lines(text):
-        for _, ref in unkinded_in_line(line):
-            if ref not in seen:
-                seen.add(ref)
-                yield ref
 
 
 def add_kinds(line, kind_of):
@@ -288,6 +265,21 @@ def names_other_repo(text, origin):
     return bool({r.lower() for r in named_repos(text)} - {(origin or "").lower()})
 
 
+def named_items(text):
+    """{number: [owner/repo, ...]} for each item text names together with its
+    repo, as `owner/repo#N` or by URL. A bare `#N` in the same reply then means
+    that one. Repo names are compared without case, so one repo counts once."""
+    items = {}
+    pairs = [(m.group(2), m.group(3)) for m in GITHUB.finditer(text)
+             if m.group(2) and not is_path(m.group(2))]
+    pairs += [m.groups() for m in GITHUB_ITEM_URL.finditer(text)]
+    for repo, number in pairs:
+        repos = items.setdefault(str(int(number)), [])
+        if repo.lower() not in (r.lower() for r in repos):
+            repos.append(repo)
+    return items
+
+
 def tracker_sites(environ=os.environ):
     """{prefix: URL template} from TRACKER_ENV, keeping only entries that
     name a prefix and carry `{key}` in an http(s) URL."""
@@ -299,39 +291,31 @@ def tracker_sites(environ=os.environ):
     return sites
 
 
-def url_for(ref, origin, foreign, sites):
+def url_for(ref, home, sites):
     """The URL ref opens, or None when it cannot be built without a guess.
-
-    origin is the repo a bare `#N` belongs to, and foreign whether the reply
-    names any other repo: then a bare `#N` could be either, and is left alone.
+    home(number) is the repo a bare `#N` belongs to, or None.
     GitHub sends /issues/N on to /pull/N for a PR, so one URL serves both."""
-    repo, hashed, number = ref.rpartition("#")
-    if hashed:
-        if repo and is_path(repo):
-            return None
-        repo = repo or (origin if not foreign else None)
+    if "#" in ref:
+        repo = repo_of(ref, home)
         if not repo:
             return None
-        return "https://github.com/%s/issues/%s" % (repo, number)
+        return "https://github.com/%s/issues/%s" % (repo, ref.rpartition("#")[2])
     prefix = ref.split("-", 1)[0]
     template = sites.get(prefix) or sites.get("*")
     return template.replace("{key}", ref) if template else None
 
 
-def repo_of(ref, origin, foreign):
+def repo_of(ref, home):
     """`owner/repo` a GitHub reference belongs to, or None when that takes a
-    guess: a bare `#N` belongs to origin only when the reply names no other
-    repo, as in url_for."""
-    repo, _, _ = ref.rpartition("#")
+    guess. A leading zero is dropped before home is asked: `#07` is item 7."""
+    repo, _, number = ref.rpartition("#")
     if repo:
         return None if is_path(repo) else repo
-    return origin if not foreign else None
+    return home(str(int(number)))
 
 
 # The kind of each reference looked up so far, shared by every session on
 # the machine: an issue never becomes a PR, so an entry never goes stale.
-# link-refs.py fills it when it shows a reply; bare-refs.py only reads it, so
-# it judges exactly what the screen could show.
 KIND_CACHE = "agent-guidance-ref-kinds.json"
 KIND_CACHE_LIMIT = 2000
 KIND_NAMES = {"Issue": "issue", "PullRequest": "PR", "Discussion": "discussion"}
@@ -420,13 +404,12 @@ def lookup_kinds(wanted):
     return found
 
 
-def kinds_for(refs, origin, foreign, look_up=True):
+def kinds_for(refs, home):
     """A function giving the kind word of each reference in refs it can tell,
-    and None for the rest. With look_up, what the cache lacks is asked of
-    GitHub and saved; without it, only the cache answers."""
+    and None for the rest. What the cache lacks is asked of GitHub and saved."""
     keyed, wanted = {}, {}
     for ref in refs:
-        repo = repo_of(ref, origin, foreign)
+        repo = repo_of(ref, home)
         if repo:
             # `#07` is issue 7. A leading zero is no GraphQL Int literal, and
             # one bad literal fails the query for every number in the batch.
@@ -437,10 +420,8 @@ def kinds_for(refs, origin, foreign, look_up=True):
         # Most batches name no unkinded reference: skip reading the cache.
         return lambda ref: None
     kinds = load_kinds()
-    if look_up:
-        missing = {wanted[k] for k in keyed.values() if k not in kinds}
-        found = lookup_kinds(missing)
-        if found:
-            kinds.update(found)
-            _save_kinds(kinds)
+    found = lookup_kinds({wanted[k] for k in keyed.values() if k not in kinds})
+    if found:
+        kinds.update(found)
+        _save_kinds(kinds)
     return lambda ref: kinds.get(keyed.get(ref))

@@ -4,7 +4,7 @@
 
 | Date       | Decision                                                                                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-23 | [A Stop hook asks for a marked correction, not a second copy of the reply](2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md)                |
+| 2026-12-23 | [A reply goes out once, so no hook rides `Stop`](2026-12-23-a-reply-goes-out-once.md)                                                                         |
 | 2026-12-12 | [Name the kind on screen, and never re-issue a reply for a kind alone](2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md)                           |
 | 2026-12-04 | [Link references on screen, and block only on the ones that cannot be linked](2026-12-04-link-references-on-screen-before-blocking.md)                        |
 | 2026-11-13 | [A repo that adopts a plugin-enforced convention can enforce it without the plugin](2026-11-13-adopting-repos-can-enforce-without-the-plugin.md)              |
@@ -12,10 +12,8 @@
 | 2026-11-09 | [A directory's index is generated from its records, and the layout check fails while it is stale](2026-11-09-directory-indexes-are-generated-and-checked.md)  |
 | 2026-10-15 | [A public repo names no private repo](2026-10-15-a-public-repo-names-no-private-repo.md)                                                                      |
 | 2026-10-14 | ["Handoff" means a file, and a cue-phrase hook backs it](2026-10-14-handoff-means-a-file.md)                                                                  |
-| 2026-10-03 | [The list-label check rides `Stop` and blocks once, like the hand-off check](2026-10-03-list-label-check-blocks-like-the-handoff-check.md)                    |
 | 2026-09-27 | [The layout checker finds a monorepo's package `dev_docs/` itself](2026-09-27-the-checker-discovers-package-dev-docs.md)                                      |
 | 2026-09-27 | [In a monorepo, a decision goes in the package whose code it constrains](2026-09-27-a-decision-lives-with-the-code-it-constrains.md)                          |
-| 2026-09-25 | [The hand-off command check rides a `Stop` hook and blocks the stop once](2026-09-25-handoff-command-check-rides-a-stop-hook/)                                |
 | 2026-09-23 | [Three of four insider-prose signals were dropped, and the fourth only reports](2026-09-23-three-of-four-insider-prose-signals-were-dropped.md)               |
 | 2026-09-23 | [The insider-prose rule lives in one file, and the hook quotes it at run time](2026-09-23-the-insider-prose-rule-lives-in-one-file-and-the-hook-quotes-it.md) |
 | 2026-09-23 | [The insider-prose detector is one module with three consumers](2026-09-23-the-insider-prose-detector-is-one-module.md)                                       |
@@ -52,6 +50,9 @@
 
 ## Superseded and deprecated
 
-| Date       | Decision                                                                                                                 | Status                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| 2026-10-14 | [Describe a mechanism only in the repo that ships it](2026-10-14-describe-a-mechanism-only-in-the-repo-that-ships-it.md) | superseded by [A public repo names no private repo](2026-10-15-a-public-repo-names-no-private-repo.md) |
+| Date       | Decision                                                                                                                                       | Status                                                                                                 |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 2026-12-23 | [A Stop hook asks for a marked correction, not a second copy of the reply](2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md) | superseded by [A reply goes out once, so no hook rides `Stop`](2026-12-23-a-reply-goes-out-once.md)    |
+| 2026-10-14 | [Describe a mechanism only in the repo that ships it](2026-10-14-describe-a-mechanism-only-in-the-repo-that-ships-it.md)                       | superseded by [A public repo names no private repo](2026-10-15-a-public-repo-names-no-private-repo.md) |
+| 2026-10-03 | [The list-label check rides `Stop` and blocks once, like the hand-off check](2026-10-03-list-label-check-blocks-like-the-handoff-check.md)     | deprecated                                                                                             |
+| 2026-09-25 | [The hand-off command check rides a `Stop` hook and blocks the stop once](2026-09-25-handoff-command-check-rides-a-stop-hook/)                 | deprecated                                                                                             |

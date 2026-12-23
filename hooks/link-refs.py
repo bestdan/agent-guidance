@@ -13,14 +13,14 @@ import re
 import sys
 import tempfile
 
-from ref_links import (Scanner, add_kinds, kinds_for, names_other_repo,
-                       open_segments, origin_repo, references, tracker_sites,
+from ref_links import (Scanner, add_kinds, kinds_for, named_items,
+                       names_other_repo, open_segments, origin_repo, references, tracker_sites,
                        unkinded_in_line, url_for)
 
 # One small file per session, overwritten as the session goes. It carries what
 # a batch cannot see on its own: whether an earlier batch of the same message
-# opened a fenced block, or named a repo other than origin. Both are kept per
-# message, because bare-refs.py judges one message, the turn's last.
+# opened a fenced block, named a repo other than origin, or said which repo a
+# number is in. All are kept per message.
 STATE_DIR = os.path.join(tempfile.gettempdir(), "agent-guidance-link-refs")
 
 
@@ -83,10 +83,19 @@ def unkinded_refs(delta, scanner):
             for _, ref in unkinded_in_line(body)}
 
 
+def bare_refs(delta, scanner):
+    """Every `#N` with no repo that rewrite could link in delta, whether or not
+    it names its kind. Read on a copy of scanner, like unkinded_refs."""
+    copy = Scanner(**scanner.state())
+    return {ref for body, _ in lines_of(delta) if copy.is_prose(body)
+            for segment, is_open in open_segments(body) if is_open
+            for _, _, ref in references(segment) if ref.startswith("#")}
+
+
 def rewrite(delta, scanner, resolve, kind_of):
     """delta with its prose lines linked and the kind put before each GitHub
     reference that kind_of knows. The body of a plain-text fence gets the kind
-    but no link, as bare-refs.py reads it. Line endings are kept as they are,
+    but no link. Line endings are kept as they are,
     and a final line without one is still rewritten."""
     out = []
     for body, ending in lines_of(delta):
@@ -119,20 +128,42 @@ def main():
 
     message = str(hook.get("message_id", ""))
     saved = state["messages"].get(message, {})
-    # The whole batch is read before any of it is linked, so a repo named
-    # later in the same batch still holds back a bare `#N` above it.
+    # The whole batch is read before any of it is linked, so what a later line
+    # of the same batch says about a repo still counts for a `#N` above it.
     foreign = bool(saved.get("foreign")) or names_other_repo(delta, origin)
     scanner = Scanner(saved.get("in_fence", False), saved.get("opener", ""),
                       saved.get("fence_is_prose", False))
-    # The kind is looked up once for the whole batch, so a reply naming ten
-    # numbers costs one `gh` call, and none once the cache has them.
-    kind_of = kinds_for(unkinded_refs(delta, scanner), origin, foreign)
-    shown = rewrite(delta, scanner,
-                    lambda ref: url_for(ref, origin, foreign, sites), kind_of)
+    items = dict(saved.get("items", {}))
+    for number, repos in named_items(delta).items():
+        items[number] = sorted(set(items.get(number, [])) | set(repos))
+
+    def likely(number):
+        """The repo the reply itself gives this number, else origin; None when
+        the reply gives it two."""
+        repos = {r.lower(): r for r in items.get(number, [])}
+        if repos:
+            return next(iter(repos.values())) if len(repos) == 1 else None
+        return origin
+
+    # Looked up once for the whole batch, so a reply naming ten numbers costs
+    # one `gh` call, and none once the cache has them. With another repo in the
+    # reply, the answer also decides whether a bare `#N` is origin's.
+    refs = unkinded_refs(delta, scanner)
+    if foreign:
+        refs |= bare_refs(delta, scanner)
+    kind_of = kinds_for(refs, likely)
+
+    def home(number):
+        if foreign and number not in items and kind_of("#" + number) is None:
+            return None
+        return likely(number)
+
+    shown = rewrite(delta, scanner, lambda ref: url_for(ref, home, sites), kind_of)
     if hook.get("final"):
         state["messages"].pop(message, None)
     else:
-        state["messages"][message] = dict(scanner.state(), foreign=foreign)
+        state["messages"][message] = dict(scanner.state(), foreign=foreign,
+                                         items=items)
     save_state(path, state)
 
     if shown != delta:

@@ -85,72 +85,38 @@ whose free-text flag would run a shell substitution, and
 and, on a markdown write, quotes the insider-prose rule once a session and
 reports a possible dangling reference.
 
-Hooks whose trigger is in the reply text ride `Stop` instead. `hooks/copyable-command.sh` reports a `! <command>`
-in the reply that just ended when the command will not survive a copy.
-Its trigger is in the reply text, and no `PreToolUse` event sees that text.
-`Stop` fires after the reply is on screen, so the hook cannot keep a bad command
-from the user. It returns `decision: block`, the one output of a `Stop` hook that
-reaches the agent, and the agent corrects the command at once. It blocks once:
-the forced turn carries `stop_hook_active: true`, and the hook stays quiet then
-(`decisions/2026-09-25-handoff-command-check-rides-a-stop-hook/`).
-
-The blocked reply stays on screen, so no `Stop` hook asks for it again. Every
-block reason ends with `correction()` from `hooks/stop_turn.py`, which asks for a
-short follow-up under one `Correction to the reply above` heading, holding only
-the corrected items. In a scripted `claude -p` run it asks for the whole reply
-instead, because the caller reads only the last message
-(`decisions/2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md`).
-
-`hooks/list-labels.sh` reports a reply in which a list number names
-two items: two numbered lists that share a number, or a numbered list inside a
-numbered item. It reuses the command-copy check's event and its block-once contract. Each `Stop`
-hook reads the reply through `hooks/stop_turn.py`
-(`decisions/2026-10-03-list-label-check-blocks-like-the-handoff-check.md`).
+No hook rides `Stop`. That event fires after the reply is on screen, and its one
+way to reach the agent, `decision: block`, makes the agent send a second message.
+A rule about the reply text is fixed on screen while the reply streams, or left
+to its `portable.md` bullet
+(`decisions/2026-12-23-a-reply-goes-out-once.md`).
 
 `hooks/link-refs.sh` links each PR, issue or ticket reference on screen as the
 reply streams, on `MessageDisplay`. It rewrites only what is shown: the
 transcript keeps the bare text. It links `owner/repo#NN`, unless the repo
-part ends in a file extension such as `.md`, which makes it a path. It links
-a bare `#NN` to the GitHub `origin` when the message names no other repo, and
-a tracker key when `AGENT_GUIDANCE_TRACKER_URLS` gives its site. That variable is
+part ends in a file extension such as `.md`, which makes it a path. A bare
+`#NN` goes to the repo the message names with that number. Failing that it goes
+to the GitHub `origin`, when the message names no other repo or GitHub says
+`origin` has the number. It links a tracker key when `AGENT_GUIDANCE_TRACKER_URLS` gives its site. That variable is
 machine-local, because a tracker host is private and this repo is public.
 
-`hooks/bare-refs.sh` reports a PR, issue or ticket reference the reply left
-without a link, outside code, quotes and links, that cannot be resolved from
-the whole message. It rides the same event and block-once contract. Both resolve a
-reference through `hooks/ref_links.py` and judge the same span, the turn's last
-message, so a reference left bare on screen in that message is always blocked
-on; earlier messages are not checked. One linked
-before a later batch named another repo is blocked on too, since that link may
-point at the wrong repo. It shares the tracker-key
-pattern with the comment check in `hooks/prose-context.sh` through
-`hooks/tracker_keys.py`, so the two cannot disagree about what a key is.
+It shares the tracker-key pattern with the comment check in
+`hooks/prose-context.sh` through `hooks/tracker_keys.py`, so the two cannot
+disagree about what a key is.
 
-The same hook reports a GitHub reference that does not say whether it is an
-issue or a PR, through `unkinded` in `hooks/ref_links.py`. GitHub numbers both
-from one sequence, and a link still shows only the number, so linking does not
-settle it. `link-refs.sh` puts the kind on screen before each such reference
-whose kind one `gh` GraphQL call per batch finds, and caches what it finds.
-`bare-refs.sh` reads only that cache: a reference it knows was shown with its
-kind. A missing kind alone never blocks: it warns the user, and joins the
-reason when the reply is blocked for a link anyway
-(`decisions/2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md`). A reference counts as kinded when
-the word right before it is a kind (`PR`, `issue`, `pull request`,
-`discussion`, a plural, or a closing keyword such as `Closes`), or when it
-follows a kinded one across a list join (a comma, `and` or `or`). A link counts
-by its text, code spans in it included. The check reads prose and the lines of
-a fence with no language or tagged `text` or `txt`, because a plain-text diagram is where a list of issues and PRs most often loses the
-distinction. A fence tagged `console`, `log` or a language holds output copied
-as it stands, and is skipped.
-
-`hooks/handoff-inline.sh` reports a handoff pasted into the reply instead of
-written to a file: a fenced block or blockquote of more than three lines that
-addresses an agent picking up work. It rides the same event and block-once
-contract. Its cue phrases are a judgment, and "A hook when the trigger is
-mechanical; a skill when it is a judgment" below gives a judgment to a skill, so
-the hook is a backstop behind the `agent-guidance:handoff` skill and the
-`portable.md` bullet, not a replacement for them
-(`decisions/2026-10-14-handoff-means-a-file.md`).
+The same hook puts the kind on screen before each GitHub reference that does not
+say whether it is an issue or a PR. GitHub numbers both from one sequence, and a
+link still shows only the number, so linking does not settle it. One `gh` GraphQL
+call per batch finds the kinds, and a cache keeps them
+(`decisions/2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md`). A
+reference counts as kinded when the word right before it is a kind (`PR`,
+`issue`, `pull request`, `discussion`, a plural, or a closing keyword such as
+`Closes`), or when it follows a kinded one across a list join (a comma, `and` or
+`or`). A link counts by its text, code spans in it included. The check reads
+prose and the lines of a fence with no language or tagged `text` or `txt`,
+because a plain-text diagram is where a list of issues and PRs most often loses
+the distinction. A fence tagged `console`, `log` or a language holds output
+copied as it stands, and is skipped.
 
 The route is Claude Code only, because Codex registers `SessionStart` alone. A
 hook is therefore an upgrade on a route both harnesses have, never the only

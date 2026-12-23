@@ -6,6 +6,10 @@ convention: ../conventions.md
 
 # "Handoff" means a file, and a cue-phrase hook backs it
 
+> [!NOTE] 2026-12-23: the file rule stands; the hook that backed it is
+> removed. No hook rides `Stop` any more
+> (`2026-12-23-a-reply-goes-out-once.md`).
+
 ## Context
 
 In an ai-scifi session the owner asked for a handoff so another agent could
