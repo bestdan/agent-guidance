@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from stop_turn import turn_text
+from stop_turn import CORRECTION, turn_text
 
 # More lines than this in one block reads as a body, not a pointer. The pointer
 # the rule asks for is one line.
@@ -145,6 +145,7 @@ def main():
         "replaced. The rule is the "
         "`A handoff is a file` bullet in portable.md; the "
         "agent-guidance:handoff skill carries the steps."
+        + CORRECTION
     )
     json.dump({
         "decision": "block",

@@ -4,6 +4,19 @@ beside this file, which `python3 hooks/<name>.py` puts on the import path.
 
 import json
 
+# Every Stop hook that blocks ends its reason with this. The blocked reply stays
+# on screen, so a rewrite of it reads as a second copy with no visible start.
+# The heading marks where the correction begins, and is shared so that two hooks
+# blocking one reply ask for one correction.
+CORRECTION = (
+    " The reply is already on the user's screen and stays there, so do not "
+    "repeat it: write only the correction. Start with a `---` line, a blank "
+    "line, then the heading `## \u26a0\ufe0f Correction to the reply above`, once "
+    "even if several checks reported. Under it give only the corrected items, "
+    "each with enough words to recognise it, and nothing that was already "
+    "right. Say in one line that the rest of the reply stands."
+)
+
 
 def turn_text(hook):
     """The assistant text of the turn that just ended."""

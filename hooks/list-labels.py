@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from stop_turn import turn_text
+from stop_turn import CORRECTION, turn_text
 
 # A list item: indentation, any blockquote markers, then a bullet or a number.
 # Bold around the number, `**2.**`, still renders as a label the user answers.
@@ -76,18 +76,20 @@ def main():
     reason = (
         "The user cannot answer that reply by number, because "
         + " and ".join(found) + ".\n"
-        "Re-issue the reply so that each label names one item. Number one "
-        "list at most. Give each other list a prefix for its kind, Q1 for "
-        "questions or F1 for findings, and label items inside an item a, b, "
-        "c, so that `3b` names one item. Say that the earlier "
-        "version is replaced. The rule is the `Give each list label in a "
-        "reply one meaning` bullet in portable.md."
+        "Give new labels to the items whose number is ambiguous, so that "
+        "each label names one item. One list keeps its numbers. Give each "
+        "other list a prefix for its kind, Q1 for questions or F1 for "
+        "findings, and label items inside an item a, b, c, so that `3b` names "
+        "one item. List each relabelled item as its new label and a few words "
+        "naming it, and say which list keeps its numbers. The rule is the "
+        "`Give each list label in a reply one meaning` bullet in portable.md."
+        + CORRECTION
     )
     json.dump({
         "decision": "block",
         "reason": reason,
-        "systemMessage": "That reply reused a list number; check the "
-        "follow-up before answering by number.",
+        "systemMessage": "That reply reused a list number; the correction "
+        "below it gives the labels to answer by.",
     }, sys.stdout)
 
 

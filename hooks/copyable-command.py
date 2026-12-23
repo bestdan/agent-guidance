@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from stop_turn import turn_text
+from stop_turn import CORRECTION, turn_text
 
 LIMIT = 100
 
@@ -106,8 +106,9 @@ def main():
         "shell runs each fragment as its own command. Re-issue each one in a "
         "form that fits on one line: move a long path to a short fixed one, or "
         "write the command to a script at a short path and hand over "
-        "`! bash <that path>`. Say that the earlier version is replaced. The "
+        "`! bash <that path>`. Say which command each one replaces. The "
         "rule is the `A command you hand me to run` bullet in portable.md."
+        + CORRECTION
     )
     json.dump({
         "decision": "block",

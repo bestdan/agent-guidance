@@ -14,6 +14,9 @@ import tempfile
 
 hook = os.environ["HOOK"]
 root = os.environ["ROOT"]
+sys.path.insert(0, os.path.join(root, "hooks"))
+from stop_turn import CORRECTION  # noqa: E402
+
 fails = 0
 tmp = tempfile.mkdtemp(prefix="list-labels.")
 
@@ -128,6 +131,9 @@ check("a transcript reply blocks", "block",
 check("an unparsable payload is quiet", (0, None), fire("not json"))
 
 code, body = fire({"hook_event_name": "Stop", "last_assistant_message": incident})
+# Without it the agent rewrites the whole reply below the one on screen.
+check("the block asks for a marked correction, not a second copy", True,
+      CORRECTION in (body or {}).get("reason", ""))
 check("the block reason names the rule", True,
       "Give each list label in a reply one meaning" in (body or {}).get("reason", ""))
 with open(os.path.join(root, "portable.md")) as fh:
