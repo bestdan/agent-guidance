@@ -238,6 +238,9 @@ check("a #NN the message gives to two repos stays bare",
       "PR [o/x#701](%s), PR [me/here#701](%s), PR #701"
       % (PULL % ("o/x", 701), PULL % ("me/here", 701)),
       shown(["PR o/x#701, PR me/here#701, PR #701"]))
+check("an organisation's discussion URL gives a #NN no repo",
+      "See https://github.com/orgs/o/discussions/715, then discussion #715",
+      shown(["See https://github.com/orgs/o/discussions/715, then discussion #715"]))
 check("a #NN takes the repo a later line of the same batch gives it",
       "PR [#701](%s) is open\nIt is PR [o/x#701](%s)\n"
       % (PULL % ("o/x", 701), PULL % ("o/x", 701)),

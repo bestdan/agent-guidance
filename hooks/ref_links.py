@@ -53,8 +53,9 @@ GITHUB_URL = re.compile(
 )
 
 # One issue, PR or discussion named by its URL, whatever text links to it.
+# `github.com/orgs/<org>/discussions/N` belongs to an organisation, not a repo.
 GITHUB_ITEM_URL = re.compile(
-    r"(?<![\w.-])(?:www\.)?github\.com/([\w.-]+/[\w.-]+)"
+    r"(?<![\w.-])(?:www\.)?github\.com/(?!orgs/)([\w.-]+/[\w.-]+)"
     r"/(?:issues|pull|discussions)/(\d{1,7})(?!\d)",
     re.I,
 )
