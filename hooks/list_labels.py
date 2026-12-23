@@ -39,8 +39,9 @@ class Labeler:
         # label, depth, whether it is bold, delimiter, and how many numbered
         # items it holds.
         self.stack = state.get("stack", [])
-        # The numbered list last read outside any numbered item.
-        self.current = state.get("current")
+        # The numbered list last read outside any numbered item, one for plain
+        # numbers and one for bold, since bold titles often hold plain lists.
+        self.current = state.get("current", {})
 
     def state(self):
         return {"seen": self.seen, "taken": self.taken, "stack": self.stack,
@@ -57,21 +58,21 @@ class Labeler:
 
     def _top(self, number, bold, previous):
         """The label of an item with no numbered ancestor."""
-        current = self.current
+        form = "bold" if bold else "plain"
+        current = self.current.get(form)
         if previous and not bold and not previous["bold"]:
             # The same markdown list, which renders by position whatever
             # numbers it was written with.
             number = current["last"] + 1
-        elif not (current and current["bold"] == bold
-                  and number == current["last"] + 1):
-            current = {"letter": "", "bold": bold}
+        elif not (current and number == current["last"] + 1):
+            current = {"letter": ""}
         if not current["letter"] and number in self.seen:
             # Also partway through a list, when it counts onto a number that
             # an earlier list showed.
             letter = next((c for c in LETTERS if c not in self.taken), "")
             self.taken.append(letter)
             current = dict(current, letter=letter)
-        self.current = dict(current, last=number)
+        self.current[form] = dict(current, last=number)
         if not current["letter"]:
             self.seen.append(number)
         return "%s%d" % (current["letter"], number)

@@ -48,7 +48,7 @@ tell it.
   beside a generated one, or a number stands in a blockquote, which is left as
   written.
 - Bad, because an app that ignores `MessageDisplay` shows the repeated numbers, and
-  the agent is still told about labels that user did not see.
+  the agent is still told about labels the user did not see.
 
 ## Revisit when
 
