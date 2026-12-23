@@ -95,9 +95,10 @@ the forced turn carries `stop_hook_active: true`, and the hook stays quiet then
 (`decisions/2026-09-25-handoff-command-check-rides-a-stop-hook/`).
 
 The blocked reply stays on screen, so no `Stop` hook asks for it again. Every
-block reason ends with `CORRECTION` from `hooks/stop_turn.py`, which asks for a
+block reason ends with `correction()` from `hooks/stop_turn.py`, which asks for a
 short follow-up under one `Correction to the reply above` heading, holding only
-the corrected items
+the corrected items. In a scripted `claude -p` run it asks for the whole reply
+instead, because the caller reads only the last message
 (`decisions/2026-12-23-a-stop-hook-asks-for-a-correction-not-a-second-reply.md`).
 
 `hooks/list-labels.sh` reports a reply in which a list number names

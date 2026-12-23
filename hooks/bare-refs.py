@@ -15,7 +15,7 @@ import sys
 from ref_links import (kinds_for, names_other_repo, open_segments, origin_repo,
                        prose_lines, references, tracker_sites, unkinded,
                        url_for)
-from stop_turn import CORRECTION, turn_text
+from stop_turn import correction, turn_text
 
 
 def findings(text, resolve=None):
@@ -93,8 +93,8 @@ def main():
         reasons.append(
             "That reply names " + listed(kindless) + " without saying whether "
             "each is a PR or an issue, and GitHub numbers both from one "
-            "sequence (discussions too). List each with the kind word "
-            "before its number: "
+            "sequence (discussions too). Give each one entry, its link "
+            "included if it needs one, with the kind word before its number: "
             "`issue #1612`, `PR #1624`, `issues #1613 and #1614`, in prose, "
             "tables, link text and plain-text diagrams alike. When you do not "
             "know the kind, `gh api repos/<owner>/<repo>/issues/<n> --jq "
@@ -106,7 +106,7 @@ def main():
         )
     json.dump({
         "decision": "block",
-        "reason": " ".join(reasons) + CORRECTION,
+        "reason": " ".join(reasons) + correction(),
         "systemMessage": "That reply left references unlinked or without "
         "their kind; the correction below it lists them.",
     }, sys.stdout)

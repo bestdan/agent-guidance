@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-from stop_turn import CORRECTION, turn_text
+from stop_turn import correction, turn_text
 
 # A list item: indentation, any blockquote markers, then a bullet or a number.
 # Bold around the number, `**2.**`, still renders as a label the user answers.
@@ -83,7 +83,7 @@ def main():
         "one item. List each relabelled item as its new label and a few words "
         "naming it, and say which list keeps its numbers. The rule is the "
         "`Give each list label in a reply one meaning` bullet in portable.md."
-        + CORRECTION
+        + correction()
     )
     json.dump({
         "decision": "block",

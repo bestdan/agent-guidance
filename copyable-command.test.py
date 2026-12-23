@@ -17,6 +17,9 @@ root = os.environ["ROOT"]
 sys.path.insert(0, os.path.join(root, "hooks"))
 from stop_turn import CORRECTION  # noqa: E402
 
+# The runner may itself be a scripted session, which changes the wording.
+os.environ.pop("CLAUDE_CODE_ENTRYPOINT", None)
+
 fails = 0
 tmp = tempfile.mkdtemp(prefix="copyable-command.")
 
