@@ -36,6 +36,11 @@ Otherwise the reference is shown bare, and so it is when the lookup fails.
   reports it.
 - Bad, because a bare `#NN` meant for another repo links to `origin` when `origin`
   has that number too and the message never ties the number to its repo.
+- Bad, because the reverse also happens: in "`#42` ports `o/x#42`" the bare number
+  links to `o/x`. A repo named only in code or a quote counts the same way, which
+  is right for a real command about that repo and wrong for an example.
+- Bad, because a failed lookup is not retried within the message, so its number
+  stays bare there. A retry could hold up every batch by 4 seconds.
 - Bad, because a reference first tied to its repo in a later batch was already
   shown, linked or bare, by the time the link arrives.
 

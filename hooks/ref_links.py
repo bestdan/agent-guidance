@@ -416,7 +416,8 @@ def kinds_for(refs, home, asked):
     and None for the rest. What the cache lacks is asked of GitHub and saved.
     asked is the set of keys already put to GitHub for this message. They are
     not asked again, and the ones asked here are added to it: a number GitHub
-    does not know would otherwise hold up every batch that repeats it."""
+    does not know, or a lookup that fails, would otherwise hold up every batch
+    that repeats it."""
     keyed, wanted = {}, {}
     for ref in refs:
         repo = repo_of(ref, home)

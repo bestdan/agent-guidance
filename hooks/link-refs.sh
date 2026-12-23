@@ -15,8 +15,8 @@
 #   the one the message names with that number, as `owner/repo#NN` or by URL;
 #   the session's GitHub `origin`, when the message names no other repo;
 #   `origin`, when GitHub says it has that number.
-# Otherwise it stays bare. The last can be wrong, for a number that both repos
-# have and the message means the other one by.
+# Otherwise it stays bare. The first and the last can be wrong, for a number that
+# both repos have and the message means the other one by.
 #
 # It also puts the kind, `issue`, `PR` or `discussion`, in front of each GitHub
 # reference that names none, for the `portable.md` bullet "Name the kind of
