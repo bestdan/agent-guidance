@@ -23,8 +23,8 @@ def main():
         "In your last reply some list numbers named two items, so the user's "
         "screen showed these labels instead of the numbers you wrote:\n"
         + "\n".join("- %s: %s" % (label, text) for label, text in labels)
-        + "\nA number with no letter is an item of the first list. Read the "
-        "user's answer by these labels, and use them if you name an item."
+        + "\nEvery item not listed here kept the number your reply shows. Read "
+        "the user's answer by these labels, and use them if you name an item."
     )
     json.dump({"hookSpecificOutput": {
         "hookEventName": "UserPromptSubmit",

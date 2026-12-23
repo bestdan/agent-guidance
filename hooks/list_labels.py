@@ -50,6 +50,11 @@ class Labeler:
         """Keep off the letters text uses for its own labels."""
         self.taken = sorted(set(self.taken) | set(OWN_LABEL.findall(text)))
 
+    def end_list(self):
+        """Close the open items. A number that counts on from the last one still
+        continues its list."""
+        self.stack = []
+
     def _top(self, number, bold, previous):
         """The label of an item with no numbered ancestor."""
         current = self.current
@@ -59,11 +64,13 @@ class Labeler:
             number = current["last"] + 1
         elif not (current and current["bold"] == bold
                   and number == current["last"] + 1):
-            letter = ""
-            if number in self.seen:
-                letter = next((c for c in LETTERS if c not in self.taken), "")
-                self.taken.append(letter)
-            current = {"letter": letter, "bold": bold}
+            current = {"letter": "", "bold": bold}
+        if not current["letter"] and number in self.seen:
+            # Also partway through a list, when it counts onto a number that
+            # an earlier list showed.
+            letter = next((c for c in LETTERS if c not in self.taken), "")
+            self.taken.append(letter)
+            current = dict(current, letter=letter)
         self.current = dict(current, last=number)
         if not current["letter"]:
             self.seen.append(number)
@@ -78,7 +85,7 @@ class Labeler:
         if match is None:
             # A paragraph at the margin ends the list.
             if line.strip() and not indent_text:
-                self.stack = []
+                self.end_list()
             return line, None
         indent, stars, written, delim, _, text = match.groups()
         popped = None

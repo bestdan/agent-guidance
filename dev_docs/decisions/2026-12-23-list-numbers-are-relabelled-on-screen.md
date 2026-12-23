@@ -40,8 +40,8 @@ tell it.
 - Bad, because a blocked command or handoff makes the reply appear twice. The
   heading marks where the second starts.
 - Bad, because prose is not relabelled. "Approve step 2" keeps its number when the
-  step it means shows as `B2`. Of the 13 replies below, 3 name an item by number
-  in prose.
+  step it means shows as `B2`. Of the 13 replies the old check flagged (see
+  Confirmation), 3 name an item by number in prose.
 - Bad, because the letter says nothing about the list's kind, as `Q1` would.
 - Bad, because an app that ignores `MessageDisplay` shows the repeated numbers, and
   the agent is still told about labels that user did not see.

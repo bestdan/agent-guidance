@@ -61,6 +61,9 @@ for name, text, want in (
     ("a lettered list keeps its letter across a paragraph",
      "1. a\n2. b\n\nX\n\n1. c\n\nmore on c\n\n2. d",
      "1. a\n2. b\n\nX\n\n- **B1.** c\n\nmore on c\n\n- **B2.** d"),
+    ("a list that counts onto a number already shown",
+     "2. a\n\nX\n\n1. b\n2. c\n3. d",
+     "2. a\n\nX\n\n1. b\n- **B2.** c\n- **B3.** d"),
     ("a letter the reply uses itself is not reused",
      "B1: x\n\n1. a\n\nX\n\n1. b", "B1: x\n\n1. a\n\nX\n\n- **C1.** b"),
     ("a bold number keeps its form",
@@ -113,6 +116,19 @@ def show(turn, batches):
 skipped = "\n\n```\n1. code\n```\n> 1. quote\n"
 check("the display hook relabels across batches", incident_shown + skipped,
       show("t1", (incident + skipped).splitlines(True)))
+# Markdown ends a list at a fence or a quote on the margin, so a 1 after it is
+# a second 1 on screen. A 2 after it still counts on.
+for name, text, want in (
+    ("a fence", "1. a\n```\nx\n```\n1. b", "1. a\n```\nx\n```\n- **B1.** b"),
+    ("a quote", "1. a\n\n> q\n\n1. b", "1. a\n\n> q\n\n- **B1.** b"),
+    ("a fence, counting on", "1. a\n```\nx\n```\n2. b",
+     "1. a\n```\nx\n```\n2. b"),
+    ("an indented fence", "1. a\n   ```\nx\n   ```\n1. b",
+     "1. a\n   ```\nx\n   ```\n1. b"),
+):
+    check("a list across " + name, want,
+          show("fence", text.splitlines(True)))
+show("t1", (incident + skipped).splitlines(True))
 code, said = fire("label-context.sh", {"session_id": "s", "prompt": "B2 yes"})
 context = said.get("additionalContext", "")
 check("the next prompt tells the agent each label", (0, True, True, False),

@@ -95,10 +95,11 @@ def bare_refs(delta, scanner):
             for _, _, ref in references(segment) if ref.startswith("#")}
 
 
-def rewrite(delta, scanner, resolve, kind_of, relabel):
+def rewrite(delta, scanner, resolve, kind_of, relabel, end_list):
     """delta with its prose lines relabelled and linked, and the kind put before
     each GitHub reference that kind_of knows. The body of a plain-text fence gets the kind
-    but no link. Line endings are kept as they are,
+    but no link. end_list is called at each line that ends a list without being
+    prose. Line endings are kept as they are,
     and a final line without one is still rewritten."""
     out = []
     for body, ending in lines_of(delta):
@@ -107,6 +108,9 @@ def rewrite(delta, scanner, resolve, kind_of, relabel):
             body = add_kinds(link_line(relabel(body), resolve), kind_of)
         elif was_in_fence and scanner.in_fence and scanner.fence_is_prose:
             body = add_kinds(body, kind_of)
+        elif not was_in_fence and body[:1].strip():
+            # A fence or a quote at the margin ends a markdown list.
+            end_list()
         out.append(body + ending)
     return "".join(out)
 
@@ -175,7 +179,7 @@ def main():
         return shown_line
 
     shown = rewrite(delta, scanner, lambda ref: url_for(ref, home, sites),
-                    kind_of, relabel)
+                    kind_of, relabel, labeler.end_list)
     if hook.get("final"):
         state["messages"].pop(message, None)
     else:
