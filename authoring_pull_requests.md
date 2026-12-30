@@ -3,9 +3,9 @@
 A PR description exists to save the reviewer time. The diff already says what changed. The description says why, and
 what a careful reader cannot infer.
 
-Read [`writing_about_code.md`](writing_about_code.md) first — it governs the voice, the evidence rules, and the
-precision rules everywhere, this document included. What follows is only what a PR adds: it is prose about a specific
-change, aimed at one reader who has to decide whether to approve it.
+Read [`writing_about_code.md`](writing_about_code.md) first. It governs the voice, the evidence rules, and the precision
+rules everywhere, this document included. What follows is only what a PR adds. A PR body is prose about a specific
+change, for one reader who has to decide whether to approve it.
 
 One test settles every sentence in a PR body: does it change what the reviewer does next? If not, cut it.
 
@@ -21,9 +21,9 @@ A check may deny a PR that breaks these, so draft to them:
   with "This PR". For CI evidence, paste the command and its result.
 - **No empty intensifiers:** the list is under Voice in `writing_about_code.md`.
 
-An override marker, where a check offers one, waives the whole check. Cut or move everything you can first, then use it
-only for content that has to stay: a required checklist, a flagged word the domain needs, or a change that truly needs
-the length.
+An override marker, where a check offers one, waives the whole check. Cut or move everything you can first. Then use it
+only for content that has to stay: a required checklist, a flagged word the domain needs, or a change that needs the
+length.
 
 ## Shape
 
@@ -86,30 +86,29 @@ Before writing, read, in this order, and follow whichever exist:
 3. `AGENTS.md` or `CLAUDE.md`
 
 Those are the source of truth for the body's required sections and structure. Follow them exactly instead of improvising
-a different structure. A template section that genuinely does not apply is omitted per the template's own instructions.
-Title format is the **`Git:`** bullet in `portable.md` (see Title grammar below), which a template does not override.
-This document governs how to write within that structure, not what the structure is.
+a different structure. A template section that does not apply is omitted per the template's own instructions. Title
+format is the **`Git:`** bullet in `portable.md` (see Title grammar below), which a template does not override. This
+document governs how to write within that structure, not what the structure is.
 
 ## Title grammar
 
-The title's grammar — the Conventional Commits prefix, the bracketed ticket key at the end, which key each
-`.task-config.yml` handler uses, `[N/A]`, and when to ask instead of guessing — is the **`Git:`** bullet in
-`portable.md`, which every session already carries. This file restates none of it; if the two ever disagree,
+The title's grammar is the **`Git:`** bullet in `portable.md`, which every session already carries. That bullet covers
+the Conventional Commits prefix, the bracketed ticket key at the end, and which key each `.task-config.yml` handler
+uses. It also covers `[N/A]` and when to ask instead of guessing. If this file and `portable.md` ever disagree,
 `portable.md` is right and this file is stale.
 
 ## Closing keyword
 
 **A PR that finishes a tracked issue carries `Closes #<n>` on its own line in the body.** The key in the title is for
-the human scanning a list; the keyword in the body is what actually retires the issue, and the two are not
-interchangeable.
+the human scanning a list. The keyword in the body is what retires the issue. The two are not interchangeable.
 
 On a board running the `gh-issue` handler this is the only automatic completion path there is. A PR that omits the
 keyword leaves the issue open after the merge until someone closes it by hand. How the `workflow-skills` task skills
 treat a `gh-issue` board is documented in `bestdan/workflow-skills`.
 
 The keyword must be the real one GitHub matches — `Closes`, `Fixes` or `Resolves`, followed by `#<n>`. A bare `#<n>`
-mention links without closing, which is correct when the PR references an issue it does not finish (a deferral, a
-related bug) and wrong when it finishes one.
+mention links without closing. That is correct when the PR references an issue it does not finish (a deferral, a related
+bug), and wrong when it finishes one.
 
 GitHub acts on the keyword only when the PR merges into the default branch. A stacked PR's keyword does nothing until
 the work reaches it.
@@ -119,7 +118,7 @@ One PR closing several issues repeats the keyword per issue; `Closes #12, #13` c
 ## Before you open it
 
 - Compare the changed files against what the work was meant to touch. A file nobody asked for is either scope creep or a
-  leftover from earlier work — stop and ask, rather than quietly shipping it under this PR's story.
+  leftover from earlier work. Stop and ask rather than ship it unannounced in this PR.
 - Read your own body once as the reviewer. Cut every sentence that does not change what the reviewer does next.
 
 ## Fallback shape

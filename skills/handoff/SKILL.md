@@ -6,9 +6,9 @@ description: Write a handoff, the note another agent or a fresh session picks th
 # handoff
 
 A handoff is a file, never text in the reply. The reply carries one line that
-names the file, so the user can paste it into another agent without the `>`
-prefixes, indentation and list markers a terminal copy brings along. The rule
-is the `A handoff is a file` bullet in `portable.md`; these are its steps.
+names the file. The user can paste that line into another agent without the `>`
+prefixes, indentation and list markers a terminal copy brings along. The rule is
+the `A handoff is a file` bullet in `portable.md`; these are its steps.
 
 ## 1. Pick the path
 
@@ -17,10 +17,9 @@ Write `$HOME/src/worktrees/<repo>/.handoffs/YYYY-MM-DD-<short-topic>.md`, where
 Create the directory when it does not exist yet. When the machine-local
 guidance puts worktrees under a different root, use `<that root>/<repo>/.handoffs/`.
 
-Never write the note inside a checkout: not the worktree, which is often torn
-down right after, and not a path inside the work, such as a story directory or
-a package's `docs/`, where nothing looks for a handoff and the note gets
-committed with the work.
+Never write the note inside a checkout. A worktree is often torn down right
+after. In a path inside the work, such as a story directory or a package's
+`docs/`, nothing looks for a handoff, and the note gets committed with the work.
 
 Look in the directory first. A handoff for the same work may already exist, and
 updating it beats leaving two that disagree.
@@ -53,11 +52,11 @@ Read $HOME/src/worktrees/ai-scifi/.handoffs/2026-10-14-scene-3.md and follow it.
 ```
 ````
 
-The path is absolute because the receiver may start in any checkout, and it
-keeps `$HOME` rather than `~` so it still resolves inside a worktree-isolated
-session. Above the
-block, one sentence on what the handoff covers is enough. Do not repeat the
-note's paths, task list or setup steps in the reply; they are in the file.
+The path is absolute because the receiver may start in any checkout. It keeps
+`$HOME` rather than `~` so it still resolves inside a worktree-isolated session.
+Above the block, one sentence on what the handoff covers is enough. Do not
+repeat the note's paths, task list or setup steps in the reply; they are in the
+file.
 
 For more than one piece of work, write one file per piece and give one pointer
 block per file.

@@ -1,10 +1,9 @@
 # Review and authoring conventions
 
 How the reviewing and PR-authoring conventions are stored, delivered, and
-enforced. This is the live description, and it states what to do without
-sending the reader anywhere. The records under `decisions/` carry the reasoning
-behind each choice and the evidence that would reopen it. They are cited where
-they apply, and none has to be read to act on this file.
+enforced. This file is live and complete: no other file has to be read to act on
+it. The records under `decisions/`, cited where they apply, carry the reasoning
+behind each choice and the evidence that would reopen it.
 
 ## Architecture
 
@@ -36,63 +35,67 @@ repo:
    paths into the `cat` that assembles `<INPUT>`, so every reviewer reads
    rubric, then conventions, then requests, then diff.
 3. **The Codex pointer.** A machine-local sync concatenates the installed
-   plugin's `portable.md` into `~/.codex/AGENTS.md`, and the two
-   `Rules` bullets in `portable.md` tell any harness without skills to read the
-   files from the plugin root.
+   plugin's `portable.md` into `~/.codex/AGENTS.md`. The reviewing and authoring
+   bullets under `Rules` tell any harness without skills to read the files from
+   the plugin root.
 
-Carrier 2 is the load-bearing one for reviewing. It is the only carrier that
-reads the files itself rather than instructing a model to read them, and the
-only one that reaches all five external reviewers, four of which are cut off
-from repo context by mechanism. Keep it failing soft and loud. Resolve the paths
-once before dispatch, so the reviewer command tails stay byte-identical and the
-exact-match allow rules still match. A missing installed copy exits `3`, and the
-dispatcher drops the segment and records `conventions: not attached` on the run
-summary. Exit `1` means `AGENT_GUIDANCE_DIR` is set but wrong, and it is
-surfaced rather than swallowed
+Reviewing depends on carrier 2. It is the only carrier that reads the files
+itself rather than instructing a model to read them. It is also the only one
+that reaches all five external reviewers, four of which cannot see the repo.
+Keep it failing soft and loud. Resolve the paths once before dispatch, so the
+reviewer command tails stay byte-identical and the exact-match allow rules still
+match. A missing installed copy exits `3`, and the dispatcher drops the segment
+and records `conventions: not attached` on the run summary. Exit `1` means
+`AGENT_GUIDANCE_DIR` is set but wrong, and it is surfaced rather than swallowed
 (`decisions/2026-09-12-co-review-carrier-is-the-assembled-file.md`).
 
 `portable.md` also carries the two rules every session needs without loading a
 skill: the PR title grammar in its `Git:` bullet, and `## Precedence`.
 
-A fourth carrier shape exists, fires on a tool call rather than being offered to
-the model, and has its own section below.
+A fourth kind of carrier fires on a tool call rather than being offered to the
+model. See [Hooks](#hooks).
 
 ## Who resolves the plugin root
 
-Carrier 3 names three files by filename alone, so something has to say which
-directory holds them. `inject.sh` does it: the `## Provenance of this guidance`
-section it appends to every payload names the directory it delivered from,
-and `portable.md` defines the plugin root as that directory. Carriers 1 and 2
-never need it — the skills expand `${CLAUDE_PLUGIN_ROOT}` and co-review pastes
-absolute paths before dispatch.
+Carrier 3 names files by filename alone, so something has to say which directory
+holds them. `inject.sh` does it. The `## Provenance of this guidance` section it
+appends to every payload names the directory it delivered from. `portable.md`
+defines the plugin root as that directory. Carriers 1 and 2 never need it: the
+skills expand `${CLAUDE_PLUGIN_ROOT}` and co-review pastes absolute paths before
+dispatch.
 
 That covers both hook registrations, `hooks/hooks.json` and `codex/hooks.json`.
-It does not cover the other Codex route: the machine-local sync runs `cat` over
-`portable.md` itself rather than the hook, so the generated `~/.codex/AGENTS.md`
-carries no provenance section and no root. Closing that gap is a change on the
-machine side, not here. Until it lands, the bullets fail loud rather than
-silent: with no provenance section they say to ask for the path, not to write
-without the conventions.
+It does not cover the other Codex route. There, the machine-local sync runs
+`cat` over `portable.md` itself rather than the hook. The generated
+`~/.codex/AGENTS.md` therefore carries no provenance section and no root.
+Closing that gap is a change on the machine side, not here. Until then the
+bullets fail loud: with no provenance section, they say to ask for the path
+rather than write without the conventions.
 
 ## Hooks
 
 A `PreToolUse` hook is the carrier the harness fires itself. It fires on a tool
-call, before the call runs, rather than at session start or when a model loads
-a skill. Three are registered on it: `hooks/dev-docs-context.sh` names `dev_docs_layout.md` before a
-write under `dev_docs/`, `hooks/gh-body-guard.sh` refuses a `gh` command
-whose free-text flag would run a shell substitution, and
-`hooks/prose-context.sh` reports a tracker key in a code comment a write adds
-and, on a markdown write, quotes the insider-prose rule once a session and
-reports a possible dangling reference.
+call, before the call runs, rather than at session start or when a model loads a
+skill. Three are registered on it:
 
-Hooks whose trigger is in the reply text ride `Stop` instead. `hooks/copyable-command.sh` reports a `! <command>`
-in the reply that just ended when the command will not survive a copy.
-Its trigger is in the reply text, and no `PreToolUse` event sees that text.
+- `hooks/dev-docs-context.sh` names `dev_docs_layout.md` before a write under
+  `dev_docs/`.
+
+- `hooks/gh-body-guard.sh` refuses a `gh` command whose free-text flag would run
+  a shell substitution.
+
+- `hooks/prose-context.sh` reports a tracker key in a code comment that a write
+  adds. On a markdown write, it quotes the insider-prose rule once a session and
+  reports a possible dangling reference.
+
+Hooks whose trigger is in the reply text ride `Stop` instead.
+`hooks/copyable-command.sh` reports a `! <command>` in the reply that just ended
+when the command will not survive a copy. No `PreToolUse` event sees that text.
 `Stop` fires after the reply is on screen, so the hook cannot keep a bad command
-from the user. It returns `decision: block`, the one output of a `Stop` hook that
-reaches the agent, and the agent corrects the command at once. It blocks once:
-the forced turn carries `stop_hook_active: true`, and the hook stays quiet then
-(`decisions/2026-09-25-handoff-command-check-rides-a-stop-hook/`).
+from the user. It returns `decision: block`, the one output of a `Stop` hook
+that reaches the agent, and the agent corrects the command at once. It blocks
+once: the forced turn carries `stop_hook_active: true`, and the hook stays quiet
+then (`decisions/2026-09-25-handoff-command-check-rides-a-stop-hook/`).
 
 The blocked reply stays on screen, so every block reason ends with `correction()`
 from `hooks/stop_turn.py`. It asks for the whole reply again under one
@@ -112,40 +115,41 @@ to the GitHub `origin`, when the message names no other repo or GitHub says
 machine-local, because a tracker host is private and this repo is public.
 
 The same hook relabels a list number that would name two items, through
-`hooks/list_labels.py`: a second list that repeats a number shows `B1`, and a
-numbered list inside item 3 shows `3a`. The transcript keeps the number the agent
-wrote, so `hooks/label-context.sh` adds the labels to the user's next message on
-`UserPromptSubmit`. Without it an answer of `B1` would name nothing the agent wrote.
+`hooks/list_labels.py`. A second list that repeats a number shows `B1`, and a
+numbered list inside item 3 shows `3a`. The transcript keeps the number the
+agent wrote, so `hooks/label-context.sh` adds the labels to the user's next
+message on `UserPromptSubmit`. Without it an answer of `B1` would name nothing
+the agent wrote.
 
-It shares the tracker-key pattern with the comment check in
+`hooks/link-refs.sh` shares the tracker-key pattern with the comment check in
 `hooks/prose-context.sh` through `hooks/tracker_keys.py`, so the two cannot
 disagree about what a key is.
 
-The same hook puts the kind on screen before each GitHub reference that does not
-say whether it is an issue or a PR. GitHub numbers both from one sequence, and a
-link still shows only the number, so linking does not settle it. One `gh` GraphQL
-call per batch finds the kinds, and a cache keeps them
+`hooks/link-refs.sh` also puts the kind on screen before each GitHub reference
+that does not say whether it is an issue or a PR. GitHub numbers both from one
+sequence, and a link still shows only the number, so linking does not settle it.
+One `gh` GraphQL call per batch finds the kinds, and a cache keeps them
 (`decisions/2026-12-12-name-the-kind-on-screen-instead-of-re-issuing.md`). A
-reference counts as kinded when the word right before it is a kind (`PR`,
+reference counts as kinded when the word right before it is a kind: `PR`,
 `issue`, `pull request`, `discussion`, a plural, or a closing keyword such as
-`Closes`), or when it follows a kinded one across a list join (a comma, `and` or
-`or`). A link counts by its text, code spans in it included. The check reads
-prose and the lines of a fence with no language or tagged `text` or `txt`,
-because a plain-text diagram is where a list of issues and PRs most often loses
-the distinction. A fence tagged `console`, `log` or a language holds output
-copied as it stands, and is skipped.
+`Closes`. It also counts when it follows a kinded one across a list join: a
+comma, `and` or `or`. A link counts by its text, code spans in it included. The
+check reads prose, and the lines of a fence that has no language or is tagged
+`text` or `txt`. A plain-text diagram is where a list of issues and PRs most
+often loses the distinction. A fence tagged `console`, `log` or a language holds
+output copied as it stands, and is skipped.
 
-No `Stop` hook checks references. A missing link is common enough that a second
-message about it costs more than the link, so what the screen cannot resolve
-stays bare (`decisions/2026-12-23-links-are-fixed-on-screen-only.md`).
+No `Stop` hook checks references. Missing links are common, and a second message
+about one costs more than the link is worth. So a reference the hook cannot
+resolve stays bare (`decisions/2026-12-23-links-are-fixed-on-screen-only.md`).
 
 `hooks/handoff-inline.sh` reports a handoff pasted into the reply instead of
-written to a file: a fenced block or blockquote of more than three lines that
-addresses an agent picking up work. It rides the same event and block-once
-contract. Its cue phrases are a judgment, and "A hook when the trigger is
-mechanical; a skill when it is a judgment" below gives a judgment to a skill, so
-the hook is a backstop behind the `agent-guidance:handoff` skill and the
-`portable.md` bullet, not a replacement for them
+written to a file. It looks for a fenced block or blockquote of more than three
+lines that addresses an agent picking up work. It rides `Stop` and blocks once,
+as `hooks/copyable-command.sh` does. Its cue phrases are a judgment, and "A hook
+when the trigger is mechanical; a skill when it is a judgment" below gives a
+judgment to a skill. So the hook is only a backstop behind the
+`agent-guidance:handoff` skill and the `portable.md` bullet
 (`decisions/2026-10-14-handoff-means-a-file.md`).
 
 The route is Claude Code only, because Codex registers `SessionStart` alone. A
@@ -189,20 +193,21 @@ one text has to be the text
 a zero-byte marker keyed on the payload's `session_id`, and speaks only when the
 marker is absent. A plan that writes nine records then pays for the paragraph
 once. The marker goes under the payload's `scratchpad_dir`, which the harness
-cleans up with the session, and falls back to `/tmp/claude` when the field is
-absent, as it was on 2.1.274. When the marker
-directory cannot be written, emit anyway: repetition is a cheaper failure than
-silence (`decisions/2026-09-16-dev-docs-pointer-fires-once-per-session.md`).
+cleans up with the session. It falls back to `/tmp/claude` when the field is
+absent, as it was on Claude Code 2.1.274. When the marker directory cannot be
+written, emit anyway: repetition is a cheaper failure than silence
+(`decisions/2026-09-16-dev-docs-pointer-fires-once-per-session.md`).
 
 **Narrow the dispatch in two layers and keep both.** The handler's `if` field
-decides whether the process starts, and the script's own test decides whether
-it speaks. Measured on 2.1.274, three writes under `src/` produced three spawns
-on the bare matcher and none with `if` set. The tested layer is what survives a
-config edit, so the script still says nothing outside `dev_docs/` if the `if`
-is dropped or loosened. Two details are easy to get wrong. The rule needs a
-leading `**/`, because `Write(dev_docs/**)` anchors at the project root and
-misses `packages/x/dev_docs/x.md`. The script tests path segments rather than a
-substring, so editing `dev_docs_layout.md` at a repo root does not fire
+decides whether the process starts, and the script's own test decides whether it
+speaks. Measured on Claude Code 2.1.274, three writes under `src/` produced
+three spawns on the bare matcher and none with `if` set. The tested layer is
+what survives a config edit, so the script still says nothing outside
+`dev_docs/` if the `if` is dropped or loosened. Two details are easy to get
+wrong. The rule needs a leading `**/`, because `Write(dev_docs/**)` anchors at
+the project root and misses `packages/x/dev_docs/x.md`. The script tests path
+segments rather than a substring, so editing `dev_docs_layout.md` at a repo root
+does not fire
 (`decisions/2026-09-16-if-narrows-dispatch-and-the-script-tests-the-path.md`).
 
 **An alternation in `if` matches nothing, and says so nowhere.** Register one
@@ -231,36 +236,34 @@ the nearest one
 (`decisions/2026-09-19-the-body-guard-takes-the-bare-bash-matcher.md`).
 
 **A hook's program is a `.py` file beside its wrapper, and the shell keeps the
-prefilter and nothing else.** A `python3 -c` argument is parsed by nothing:
-shellcheck sees one opaque string and a python checker sees no file to open, so
-a truncated program is a hook that says nothing on every payload while exiting 0
-as the never-block rule requires, which is indistinguishable from a hook with
-nothing to say. Extracting does not make the failure louder, because the
-redirect and the `exit 0` stay: a missing or unparsable file is just as quiet.
-It makes the failure findable, by ruff in `scripts/run-tests.sh` and by a case
-in each hook suite that compiles the file and names the line
+prefilter and nothing else.** Nothing parses a `python3 -c` argument: shellcheck
+sees one opaque string, and a python checker sees no file to open. A truncated
+program then says nothing on every payload and exits 0, as the never-block rule
+requires. That is indistinguishable from a hook with nothing to say. A separate
+file does not make the failure louder, because the redirect and the `exit 0`
+stay. It makes the failure findable: `scripts/run-tests.sh` runs ruff over the
+file, and a case in each hook suite compiles it and names the line
 (`decisions/2026-09-20-hook-python-lives-in-a-file-beside-the-shell.md`).
 
-**A hook about what a write adds compares the new text to the old text
-itself.** Neither payload hands it over: `Edit`'s `new_string` carries the
-lines an edit quotes for context, and `Write`'s `content` is the whole file. So
-take the old text from `old_string` on an `Edit` and from the file on disk on a
-`Write`, and treat a line as added when its stripped text appears nowhere in
-it. A missing file is an empty old text, so a new file is added in full. The
-rule needs no diff and no git, which matters because a consumer repo may be
-neither a repository nor tracked, and it gives up a comment that moves intact —
-a missed finding, which is the direction a hook that advises can afford
+**A hook about what a write adds compares the new text to the old text itself.**
+Neither payload hands it over: `Edit`'s `new_string` carries the lines an edit
+quotes for context, and `Write`'s `content` is the whole file. So take the old
+text from `old_string` on an `Edit`, and from the file on disk on a `Write`.
+Treat a line as added when its stripped text appears nowhere in the old text. A
+missing file is an empty old text, so a new file is added in full. The rule
+needs no diff and no git, because the file written may be untracked, or outside
+any repository. It misses a comment that moves intact, and a hook that only
+advises can afford a missed finding
 (`decisions/2026-09-20-added-lines-are-the-new-text-minus-the-old.md`).
 
 **A mechanical trigger stated in prose is wider than the thing it names.**
 `[A-Z][A-Z0-9]*-\d+` is how `portable.md` describes a tracker key, and read
-literally it is also `UTF-8`, `SHA-256`, `RFC-7231` and `Q1-2026`. The guard
-narrows it — two letters minimum, letters only, and a list of prefixes that
-name a standard rather than a tracker — and the narrowing is a snapshot that
-will go stale. It goes stale toward silence, which is the same direction the
-`gh` guard's shorthand table chose. Exclude prose formats by extension for the
-same reason: a decision record cites a key as a matter of course, and markdown
-gives every heading a bare `#`.
+literally it is also `UTF-8`, `SHA-256`, `RFC-7231` and `Q1-2026`. The check in
+`hooks/prose-context.sh` narrows it to letters only, two at minimum, and skips a
+list of prefixes that name a standard rather than a tracker. That list is a
+snapshot and will go stale. It goes stale toward silence, as the `gh` guard's
+shorthand table does. Exclude prose formats by extension too: a decision record
+cites a key as a matter of course, and markdown gives every heading a bare `#`.
 
 ## Where a rule lives, and where its enforcement lives
 
@@ -318,18 +321,17 @@ word cap stays reported because the corpus broke it in 30% of sentences when it
 was measured. A check the corpus fails teaches everyone to ignore it
 (`decisions/2026-09-13-em-dash-cap-blocks-sentence-length-reports.md`).
 
-`ruff check` reads the python: the two checkers under `scripts/` and the three
-hook programs under `hooks/`. `ruff.toml` pins the rule set, because without a
-config in the repo ruff takes whichever one it finds above it and the check then
-differs per machine. The selection is the pycodestyle-error and pyflakes set,
-which is what a hook wanted a checker for: a syntax error and an undefined name
-on a branch no test reaches. Formatting is not checked, and `ruff format` would
-be its own decision.
+`ruff check` reads every python file in the repo, including the hook programs
+under `hooks/`. `ruff.toml` pins the rule set. Without a config in the repo,
+ruff takes whichever one it finds above it, and the check then differs per
+machine. The selection is the pycodestyle-error and pyflakes set. It catches a
+syntax error, and an undefined name on a branch no test reaches. Formatting is
+not checked, and `ruff format` would be its own decision.
 
-All three checks run from `scripts/run-tests.sh` and as CI jobs of their own,
-and the runner reports SKIP rather than a pass when a tool is absent locally. A
-green run that checked less than it did yesterday, with nothing saying so, is
-the failure that shape exists to prevent.
+`shellcheck`, `ruff check` and `dprint check` each run from
+`scripts/run-tests.sh` and as a CI job of their own. The runner reports SKIP
+rather than a pass when a tool is absent locally. Otherwise a green run could
+check less than the last one with nothing saying so.
 
 ## Gotchas
 
@@ -339,78 +341,77 @@ Anything that must reach every reviewer goes into `<INPUT>` before dispatch.
 The mistake to avoid is taking "stdin" in a design note literally and appending
 to the pipe.
 
-**`crush` does read stdin; a `NO INPUT` from it is not a stdin bug.** A
-`NO INPUT` seen once during the design review raised the question. It did not
-reproduce: `crush run` v0.92.0 reads stdin when it is a pipe or a regular file
-and prepends the bytes plus `"\n\n"` to the prompt (`MaybePrependStdin`,
-`internal/cmd/root.go:918` at tag v0.92.0); when stdin is a TTY, a socket, or a
-character device it sends the prompt alone, silently. The Bash tool's inherited
-stdin is a socket, so a dispatch that drops its `cat "<INPUT>" |` prefix
-delivers nothing. Diagnose with `prompt_len` in `crush --cwd "<NEUTRAL>" logs`:
-pointer length alone means no pipe, pointer plus 2 means an empty pipe, a
-full-sized value means the model failed. The evidence is in
-`workflow-skills/skills/co-review/reviewers/crush.md`.
+**`crush` does read stdin; a `NO INPUT` from it is not a stdin bug.** A `NO
+INPUT` was seen once and did not reproduce. `crush run` v0.92.0 reads stdin when
+it is a pipe or a regular file, and prepends the bytes plus `"\n\n"` to the
+prompt (`MaybePrependStdin`, `internal/cmd/root.go:918` at tag v0.92.0). When
+stdin is a TTY, a socket, or a character device, it silently sends the prompt
+alone. The Bash tool's inherited stdin is a socket, so a dispatch that drops its
+`cat "<INPUT>" |` prefix delivers nothing. Diagnose with `prompt_len` in `crush
+--cwd "<NEUTRAL>" logs`: pointer length alone means no pipe, pointer plus 2
+means an empty pipe, a full-sized value means the model failed. The evidence is
+in `workflow-skills/skills/co-review/reviewers/crush.md`.
 
 **A skill firing is not guaranteed, and each verb has a different backstop.**
 Reviewing is backed by the co-review carrier, which reads the files directly.
 Authoring is backed by the title grammar in `portable.md`'s `Git:` bullet, which
-every session carries whether or not the skill fires. That makes the grammar's
-home load-bearing: `skills/authoring/SKILL.md` and `authoring_pull_requests.md`
-cite the `Git:` bullet and restate none of it, so moving the grammar out of
-`portable.md` removes the authoring backstop and leaves both files pointing at
-nothing.
+every session carries whether or not the skill fires. So the grammar has to stay
+in `portable.md`. `skills/authoring/SKILL.md` and `authoring_pull_requests.md`
+cite the `Git:` bullet and restate none of it. Moving the grammar removes the
+authoring backstop and leaves both files pointing at nothing.
 
 **A commit on `main` is not an install.** Every carrier reads the installed
 plugin: the skills through `${CLAUDE_PLUGIN_ROOT}`, co-review through the
-resolver, Codex through the machine-local sync. A machine stays on its old copy until
-`claude plugin update agent-guidance@agent-guidance` runs, and an installed copy
-older than the convention files makes the resolver report nothing to attach.
-`skills/plugin-delivery` carries why a release stalls and how to tell which
-commit a session loaded.
+resolver, Codex through the machine-local sync. A machine stays on its old copy
+until `claude plugin update agent-guidance@agent-guidance` runs. An installed
+copy older than the convention files makes the resolver report nothing to
+attach. `skills/plugin-delivery` carries why a release stalls and how to tell
+which commit a session loaded.
 
 **When moving a rule out of a machine's own instructions, add it here first.**
-The Codex carrier and those instructions both route to the installed plugin, so
-a deletion that lands before the plugin addition is installed leaves a gap on
-every machine. Add here, install, then delete there.
+The Codex carrier and those instructions both route to the installed plugin. A
+deletion that lands before the addition is installed leaves a gap on every
+machine. Add here, install, then delete there.
 
 ## The publication line
 
-This repo is public. New and live text in it never names a private repo, and never points at
-a path, script, issue or PR inside one. A public reader cannot follow such a
-pointer, and the name alone announces that the private repo exists. Where a
-rule's enforcement or steps live in a private repo, state the rule alone. Code
-comments and strings a script emits are text too. A public repo, such as
-`bestdan/workflow-skills`, may be named and linked; check with
-`gh repo view <owner>/<repo> --json visibility` before naming one. The
-describe-a-mechanism bullet in `portable.md` carries the same exception for
-its own pointers. A dated record under `decisions/` or `research/` that names
-a private repo gets the name replaced with a description of it, the one edit
-those directories' READMEs allow a record
+This repo is public. New and live text in it never names a private repo, and
+never points at a path, script, issue or PR inside one. A public reader cannot
+follow such a pointer, and the name alone announces that the private repo
+exists. Where a rule's enforcement or steps live in a private repo, state the
+rule alone. Code comments and strings a script emits are text too. A public
+repo, such as `bestdan/workflow-skills`, may be named and linked; check with `gh
+repo view <owner>/<repo> --json visibility` before naming one. The
+describe-a-mechanism bullet in `portable.md` carries the same exception for its
+own pointers. In a dated record under `decisions/` or `research/`, replace a
+private repo's name with a description of it. Those directories' READMEs allow a
+record that edit
 (`decisions/2026-10-15-a-public-repo-names-no-private-repo.md`).
 
 The draft-versus-ready rule for PRs is the worked case. The rule is in
-`portable.md`: read the owner from the `origin` remote, apply the rule you have
-for that owner, and treat an owner with no rule as an ask, never a guess. The
-owner table that supplies those rules stays in the machine-local instructions,
-because it names where the author works and which repos are kept private. The
-plugin's rule works without it: every owner the table does not name falls
-through to "ask", which is the safe answer.
+`portable.md`. It says to read the owner from the `origin` remote and apply the
+rule you have for that owner. An owner with no rule is an ask, never a guess.
+The owner table that supplies those rules stays in the machine-local
+instructions, because it names where the author works and which repos are kept
+private. The plugin's rule works without it: every owner the table does not name
+falls through to "ask", which is the safe answer.
 
 ## Why the GitHub Copilot review path was dropped
 
-An earlier version of the design generated a delimited block into each
-consumer's `.github/copilot-instructions.md`, synced by a scheduled reusable
-workflow, so GitHub Copilot code review would enforce the same conventions. It
-was dropped because it was the only piece that needed write access to consumer
-repos, and it bought exactly one consumer. Each caller workflow needed
-`permissions: contents: write, pull-requests: write` plus the repo or org
-setting "Allow GitHub Actions to create and approve pull requests", which is
-off by default and cannot be set from a workflow file; when that toggle is
-missed the scheduled job produces no PR and no signal. On work repos both gates
-are org-controlled, and a committed `copilot-instructions.md` changes how
-Copilot reviews everyone's PRs in a shared repo, which is a team decision.
-Dropping it also dropped the per-repo pattern map, whose only consumer was the
-generator; the rule it served survives in `reviewing.md` as "check the change
-against the repo's documented patterns". The research on what Copilot reads,
-kept because it is the expensive part to redo, is in the design record's
-"Considered and dropped" section.
+Generating a block into each consumer's `.github/copilot-instructions.md`,
+synced by a scheduled reusable workflow, would make GitHub Copilot code review
+enforce the same conventions. It was dropped because it alone needed write
+access to consumer repos, and it served one consumer.
+
+Each caller workflow needed `permissions: contents: write, pull-requests:
+write`. It also needed the repo or org setting "Allow GitHub Actions to create
+and approve pull requests". That setting is off by default and cannot be set
+from a workflow file. When it is missed, the scheduled job produces no PR and no
+signal. On work repos the org controls both gates. A committed
+`copilot-instructions.md` also changes how Copilot reviews everyone's PRs in a
+shared repo, which is a team decision.
+
+`reviewing.md` carries the rule that a per-repo pattern map would have served:
+check the change against the patterns the repo documents. The research on what
+Copilot reads is the expensive part to redo. It is in the "Considered and
+dropped" section of the [deleted design](https://github.com/bestdan/agent-guidance/blob/4e481f99b29db5a0caca9c58300cac012ffa1d3e/dev_docs/designs/2026-09-12-review-conventions-distribution.md).
