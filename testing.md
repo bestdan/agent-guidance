@@ -1,10 +1,10 @@
 # Writing and Reviewing Tests
 
-What makes a test worth writing, and what makes one worth deleting. A test
-costs CI time on every run for as long as it exists, and a suite full of
-duplicates hides the few tests that catch bugs. Each rule below comes with a
-case to follow and a case to avoid, because a concrete rule changes what gets
-written and "write good tests" does not.
+What makes a test worth writing, and what makes one worth deleting. A test costs
+CI time on every run for as long as it exists. A suite full of duplicates also
+hides the few tests that catch bugs. Each rule below comes with a case to follow
+and a case to avoid. A concrete rule changes what gets written, and "write good
+tests" does not.
 
 A repo's own testing docs win where they disagree with this file, per the
 `## Precedence` section of `portable.md`.
@@ -33,9 +33,9 @@ today's data, is different. If a caller could start passing it, and the result
 would be harmful, test the guard. The realistic change from rule 1 is then a
 change to the caller, not to this code.
 
-- **Do:** a fee calculation that only today's callers keep from seeing a
-  negative balance (a refund path could start passing one) gets a test that a
-  negative balance raises, instead of quietly charging a negative fee.
+- **Do:** test that a fee calculation raises on a negative balance instead of
+  quietly charging a negative fee. Only today's callers keep it from seeing one,
+  and a refund path could start passing one.
 - **Don't:** a test that a function typed to take an `AccountType` enum
   rejects the string `"checking"`, or that a non-nullable field set by the
   constructor is never `None`.
@@ -64,9 +64,9 @@ so one failure does not hide the next.
 
 ### 4. Test each behaviour at the lowest level that can see it
 
-The logic is tested where it lives, and the levels above trust that test. A
-test at a higher level covers what only that level can see: that the parts are
-wired together, and that a result passes through them. It does not repeat the
+The logic is tested where it lives, and the levels above trust that test. A test
+at a higher level covers what only that level can see. That is whether the parts
+are wired together and a result passes through them. It does not repeat the
 cases below it. A repeat whose outcome the upper layers do not change costs the
 higher level's price and catches nothing the lower test misses.
 
@@ -111,12 +111,12 @@ keeps a known ratio. Keep at least one anchored value alongside them. A
 direction holds for a function that is wrong by a factor of two, and only an
 anchored value catches that.
 
-- **Do:** a loan schedule checked against the amortization formula, a round
-  trip that asserts `decode(encode(x)) == x`, or a projection test asserting
-  that a higher savings rate never gives a smaller ending balance, next to one
-  hand-worked case.
-- **Don't:** run the function, copy its output into the assertion, and call it
-  a regression test, or pin a projection to `1_284_331.07` that nobody worked
+- **Do:** check a loan schedule against the amortization formula, or a round
+  trip with `decode(encode(x)) == x`. For a projection, assert that a higher
+  savings rate never gives a smaller ending balance, next to one hand-worked
+  case.
+- **Don't:** run the function, copy its output into the assertion, and call it a
+  regression test. Don't pin a projection to `1_284_331.07` that nobody worked
   out by hand.
 
 ### 8. Assert on outputs and observable effects, not on mock calls
@@ -148,31 +148,31 @@ the test can read back, over a mock.
 
 ### 10. A test gives the same result on any day and any machine
 
-A test whose result depends on the date it runs, or on how fast the machine
-is, goes red on a day or a runner where nothing changed, and every branch pays
+A test must not depend on the date it runs or on how fast the machine is. Such a
+test goes red on a day or a runner where nothing changed, and every branch pays
 for it at once. Two shapes recur.
 
 **The calendar.** A fixture holds a fixed date while the code compares it with
-the real today. The test passes until the gap crosses a threshold in the code,
-then fails on every machine on the same date, each at its own local midnight;
-CI runners usually keep UTC. Give code that reads the clock a seam: a `today`
-or `now` parameter, or a clock object, that defaults to the real clock and that
-the test sets. Patching the language's own date type is a brittle
-fallback. Computing the fixture date from the real today holds only when every
-other date in the fixture moves with it; one relative date beside hardcoded
-timestamps leaves a fixture that contradicts itself.
+the real today. The test passes until the gap crosses a threshold in the code.
+Then it fails on every machine on the same date, each at its own local midnight;
+CI runners usually keep UTC. Give code that reads the clock a seam: a `today` or
+`now` parameter, or a clock object. The seam defaults to the real clock, and the
+test sets it. Patching the language's own date type is a brittle fallback.
+Computing the fixture date from the real today holds only when every other date
+in the fixture moves with it. One relative date beside hardcoded timestamps
+leaves a fixture that contradicts itself.
 
 **The stopwatch.** An assertion that a success path finishes within a tight
-wall-clock bound fails on a loaded runner, and it cannot catch a hang: it runs
-only after the operation returns. Guard a success path against a hang with a
-timeout on the operation or the test runner, set an order of magnitude or more
-above any plausible runtime, never a performance expectation. Measure
-performance in a benchmark, or assert a deterministic proxy such as an
-operation count.
+wall-clock bound fails on a loaded runner. It also cannot catch a hang, because
+it runs only after the operation returns. Guard a success path against a hang
+with a timeout on the operation or the test runner. Set it an order of magnitude
+or more above any plausible runtime, never at a performance expectation. Measure
+performance in a benchmark, or assert a deterministic proxy such as an operation
+count.
 
-Running the suite with the clock shifted past the largest date threshold the
-code uses, under libfaketime or the repo's own fake clock, finds a calendar
-dependency before its day arrives.
+To find a calendar dependency before its day arrives, shift the clock past the
+largest date threshold the code uses and run the suite. Use libfaketime or the
+repo's own fake clock.
 
 - **Do:** `review(prs, since="2026-11-01", today=date(2026, 11, 8))`, with the
   CLI passing `date.today()`, and a scheduled CI run of the suite 45 days
@@ -192,10 +192,9 @@ not add variations on that input that take the same path.
 
 ### 12. A coverage gate is never a reason to write a test
 
-A test written to move a coverage number is written without a bug in mind,
-which breaks rule 1. How a repo handles an uncovered line instead, whether by
-excluding it, gating on diff coverage, or lowering the floor, is the call of
-that repo's own coverage policy.
+A test written to move a coverage number is written without a bug in mind, which
+breaks rule 1. The repo's own coverage policy decides how to handle an uncovered
+line instead: exclude it, gate on diff coverage, or lower the floor.
 
 - **Do:** leave the line uncovered and follow the repo's policy for it.
 - **Don't:** call a function with arbitrary arguments and assert it doesn't

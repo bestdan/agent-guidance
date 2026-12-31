@@ -8,15 +8,14 @@ source: bestdan/agent-guidance dev_docs/decisions/README.md
 
 One decision per file: what was decided, why, and what would reopen it. A
 decision record is reference material for the future reader who is about to
-revisit the choice. It is not guidance for the reader who wants to know what
-to do today; that reader gets a convention, which is the live file the
-decision supports.
+revisit the choice. It is not guidance for the reader who wants to know what to
+do today. That reader gets a convention, which is the live file the decision
+supports.
 
 The records in this directory are listed, newest first, in
 [`INDEX.md`](INDEX.md). It is generated from each record's front matter and
-title, the comment at its top names the command that regenerates it in this
-repo, and the repo's check fails while it is out of date, so it is never edited
-by hand.
+title, so never edit it by hand. The comment at its top names the command that
+regenerates it in this repo. The repo's check fails while it is out of date.
 
 The format is an architecture decision record (ADR) in the sense
 [Nygard](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)
@@ -59,13 +58,13 @@ and the design belongs in `../designs/` while it is proposed.
 
 ## Naming and front matter
 
-`YYYY-MM-DD-<slug>.md`, kebab-case. The date is when the decision was taken
-and matches `created`. Dates rather than MADR's `NNNN-` numbers, because the
-date is the sort key everywhere else under `dev_docs/` and a number adds a
-second sequence to keep unique.
+`YYYY-MM-DD-<slug>.md`, kebab-case. The date is when the decision was taken and
+matches `created`. Use dates rather than MADR's `NNNN-` numbers. The date is the
+sort key everywhere else under `dev_docs/`, and a number adds a second sequence
+to keep unique.
 
-A record that carries artifacts — the script that measured something, the
-capture it read, the numbers it produced — becomes `YYYY-MM-DD-<slug>/` with
+A record can carry artifacts: the script that measured something, the capture it
+read, the numbers it produced. Such a record becomes `YYYY-MM-DD-<slug>/`, with
 the decision as its `README.md` and the artifacts under `references/`. The rules
 above are unchanged; the date moves to the directory. `dev_docs_layout.md` at
 the plugin root has the shape and what does not belong there.
@@ -103,21 +102,22 @@ A decision is never rewritten. Three changes are allowed, and only these:
 Which one applies: if a reader who acted on this record would now do
 something different, supersede or deprecate. Otherwise a callout.
 
-One edit sits outside the rule, because this repo is public: a private repo's
-name, or a path, script, issue or PR inside one, is replaced with a
-description of it ("a private repo", "a PR-body guard"). The record keeps its
-meaning and gets no callout. The name stays in the git history.
+One edit sits outside the rule, because this repo is public. Replace a private
+repo's name, or a path, script, issue or PR inside one, with a description of it
+("a private repo", "a PR-body guard"). The record keeps its meaning and gets no
+callout. The name stays in the git history.
 
-A second edit sits outside the rule, because the record keeps its meaning:
-a relative link whose target has been deleted, usually a design that
-graduated, becomes the bare name in backticks followed by "deleted on
-graduation" or the like. The layout checker fails a link that does not
-resolve and does not follow a name in backticks.
+A second edit sits outside the rule, because the record keeps its meaning. A
+relative link whose target has been deleted, usually a design that graduated,
+becomes the bare name in backticks. Follow the name with "deleted on graduation"
+or the like. The layout checker fails a link that does not resolve and does not
+follow a name in backticks.
 
 A third edit sits outside the rule for that reason too: markup the layout
-checker rejects is fixed without changing what the record says. A second `#` heading becomes `##`, and
-a link-shaped quotation that is not a link of this record (replacement text
-quoted for another file, a `[…](…)` placeholder) goes in a code span.
+checker rejects is fixed without changing what the record says. A second `#`
+heading becomes `##`. A link-shaped quotation that is not a link of this record
+goes in a code span: replacement text quoted for another file, or a `[…](…)`
+placeholder.
 
 ## Template
 

@@ -6,9 +6,9 @@ description: Conventions for writing a pull request title, a PR description, or 
 # authoring
 
 Loads the two files that govern a PR title, a PR description, and a commit
-message body. It is loaded at PR time, not at session start, because every
-session already carries the title grammar in `portable.md` and only a session
-about to write a PR needs the rest.
+message body. It is loaded at PR time, not at session start. Every session
+already carries the title grammar in `portable.md`, and only a session about to
+write a PR needs the rest.
 
 Read both, in this order, before writing:
 

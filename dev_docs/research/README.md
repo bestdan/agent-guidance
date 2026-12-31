@@ -6,16 +6,15 @@ source: bestdan/agent-guidance dev_docs/research/README.md
 
 # Research
 
-A research record answers a question with evidence gathered at a point in
-time: a survey of how something is done today, a comparison of options, a
-measurement. It feeds a design or a decision and is cited from there, so the
-design stays short and the evidence stays checkable.
+A research record answers a question with evidence gathered at a point in time.
+The evidence can be a survey of how something is done today, a comparison of
+options, or a measurement. It feeds a design or a decision and is cited from
+there, so the design stays short and the evidence stays checkable.
 
 The records in this directory are listed, newest first, in
 [`INDEX.md`](INDEX.md). It is generated from each record's front matter and
-title, the comment at its top names the command that regenerates it in this
-repo, and the repo's check fails while it is out of date, so it is never edited
-by hand.
+title, so never edit it by hand. The comment at its top names the command that
+regenerates it in this repo. The repo's check fails while it is out of date.
 
 The record is what was found, not what to do about it. A recommendation
 belongs in the design or decision that cites the research, so the evidence
@@ -23,9 +22,9 @@ can be re-read without the conclusion colouring it.
 
 ## When to write one
 
-When a design or decision would otherwise carry more than a paragraph of
-evidence, or when the gathering was expensive enough that the next person
-should not repeat it. A quick fact goes in the design or the PR body.
+Write one when a design or decision would otherwise carry more than a paragraph
+of evidence. Write one too when the gathering was expensive enough that the next
+person should not repeat it. A quick fact goes in the design or the PR body.
 
 ## What is in one
 
@@ -39,19 +38,23 @@ should not repeat it. A quick fact goes in the design or the PR body.
 
 ## Naming and front matter
 
-`YYYY-MM-DD-<slug>.md`, kebab-case. The date is when the research was done
-and matches `created`. A research record is a snapshot. `feeds` is the one
-field set after writing, when the design or decision it supports exists;
-nothing else changes, and research done again later is a new record. The
-exceptions are the edits `../decisions/README.md` allows a decision: a private
-repo's name, or a pointer into one, replaced with a description of it; a
-link to a deleted file reduced to its name; and markup the layout checker
-rejects fixed without changing what the record says. When a design that
-`feeds` names graduates and is deleted, point `feeds` at the decision it
-became; the layout checker fails a `feeds` that does not resolve.
+`YYYY-MM-DD-<slug>.md`, kebab-case. The date is when the research was done and
+matches `created`. A research record is a snapshot. `feeds` is the one field set
+after writing, when the design or decision it supports exists. Nothing else
+changes, and research done again later is a new record.
 
-A record that carries artifacts — the script that measured something, the
-capture it read, the numbers it produced — becomes `YYYY-MM-DD-<slug>/` with
+The exceptions are the edits `../decisions/README.md` allows a decision:
+
+- Replace a private repo's name, or a pointer into one, with a description of
+  it.
+- Reduce a link to a deleted file to its name.
+- Fix markup the layout checker rejects, without changing what the record says.
+
+When a design that `feeds` names graduates and is deleted, point `feeds` at the
+decision it became. The layout checker fails a `feeds` that does not resolve.
+
+A record can carry artifacts: the script that measured something, the capture it
+read, the numbers it produced. Such a record becomes `YYYY-MM-DD-<slug>/`, with
 the record as its `README.md` and the artifacts under `references/`. The rules
 above are unchanged; the date moves to the directory. `dev_docs_layout.md` at
 the plugin root has the shape and what does not belong there.

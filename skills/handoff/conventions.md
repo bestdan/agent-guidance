@@ -1,13 +1,14 @@
 # Handoff conventions
 
-A handoff is the note one agent session leaves for the next: a fresh session
-after `/clear`, or another agent that picks up a piece of work while this one
-carries on, or ends. It is a file, never text pasted into the reply.
+A handoff is the note one agent session leaves for the next. The next may be a
+fresh session after `/clear`, or another agent that picks up a piece of work
+while this one carries on or ends. A handoff is a file, never text pasted into
+the reply.
 
 A handoff is not a crash report. It exists because there was a natural place to
-start over: the session's context was full, a task finished and its PR merged
-so the next piece should start clean off `main`, or the worktree is about to be
-torn down. Clearing wipes the session's memory of everything that was not
+start over. The session's context was full, or the worktree is about to be torn
+down. Or a task finished and its PR merged, so the next piece should start clean
+off `main`. Clearing wipes the session's memory of everything that was not
 written down, and a handoff is what survives that on purpose.
 
 ## Where it lives
@@ -28,12 +29,12 @@ Start with the aim: what the work is trying to achieve and why, not just where
 it stopped. A session that knows the goal can re-derive a plan; one that only
 knows the last step cannot tell a detour from the route.
 
-Then whatever the next session cannot reconstruct from the repository: what was
-already tried and rejected, which measurement is load-bearing, which constraint
-is not obvious from the code, and the next concrete step. Anything that _is_
-reconstructable, such as commit history, a PR or a tracker issue, goes in as a
-link rather than a copy, because a copy of live state rots and nothing
-invalidates it.
+Then write whatever the next session cannot reconstruct from the repository.
+That is what was already tried and rejected, which measurement the work depends
+on, which constraint is not obvious from the code, and the next concrete step.
+Anything that _is_ reconstructable, such as commit history, a PR or a tracker
+issue, goes in as a link rather than a copy. A copy of live state rots and
+nothing invalidates it.
 
 Write it for a reader with none of this session's context. Name a worktree, a
 branch or a path in full, with `$HOME` rather than `~`. When the worktree the
@@ -47,7 +48,7 @@ enough that a tracker issue would cost more than it returns, including a local
 `dev_docs/tasks/<name>_plan/` that is deliberately never pushed. A handoff is
 what carries that between sessions.
 
-The state-locality rule in `portable.md` still holds in general: state belongs
+The state-locality rule in `portable.md` still holds in general. State belongs
 where its owner keeps it, and a handoff is a poor tracker for anything that
 outlives a few sessions. Overriding that is allowed, and it works because it is
 deliberate. Say in the file that you are doing it and why, so the next session
@@ -76,9 +77,9 @@ expires: "when #713 merges"
 ```
 
 **Quote any value containing `#`.** In unquoted YAML a `#` after whitespace
-starts a comment, so `expires: when #713 merges` parses as `when` and silently
-loses the condition, which bites exactly when the condition is an issue or PR
-number. Verified with `yaml.safe_load`.
+starts a comment. So `expires: when #713 merges` parses as `when` and silently
+loses the condition, as `yaml.safe_load` shows. That happens exactly when the
+condition is an issue or PR number.
 
 `expires` is prose, not a date: "when #713 merges", "when the mini runs the
 nightly successfully once". It is the sentence that tells the next session
@@ -95,7 +96,7 @@ agent that is not told to clean up will not:
 > under `dev_docs/`, or the tracker. Move it there first, then delete this
 > file.
 
-A directory of stale handoffs is worse than an empty one: nothing marks which of
+A directory of stale handoffs is worse than an empty one. Nothing marks which of
 them still describes reality, so the next session reads all of them and trusts
 none.
 

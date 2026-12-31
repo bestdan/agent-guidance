@@ -1,15 +1,15 @@
 # Writing and Talking About Code
 
-This governs how you communicate about code and technical topics, in every setting: answering a question in chat,
-explaining how a system works, a design doc, a commit body, a review comment, a PR description, an incident writeup, a
-status update.
+This governs how you communicate about code and technical topics, in every setting. It covers a chat answer, an
+explanation of how a system works, a design doc, a commit body and a review comment. It covers a PR description, an
+incident writeup and a status update too.
 
 It is about the communication, not the work. It does not govern the code, the identifiers, the file paths, or quoted
 output.
 
-Code comments are in scope, and they are the highest-stakes case. A comment is prose about code written for a reader,
-so every rule here governs it — and unlike a PR description, it ships with the code and is read by everyone who touches
-the line afterwards. How much comment a change should carry is set by the Code section of `portable.md`.
+Code comments are in scope, and they are the highest-stakes case. A comment is prose about code written for a reader, so
+every rule here governs it. Unlike a PR description, it ships with the code, and everyone who touches the line
+afterwards reads it. How much comment a change should carry is set by the Code section of `portable.md`.
 
 ## Lead with the answer
 
@@ -17,7 +17,7 @@ Bottom line up front. The first sentence carries the answer, the recommendation,
 caveats, and alternatives come below it, in that order. A reader who stops after two sentences has still got what they
 came for.
 
-Never build to a conclusion. An explanation is not a story, and a reader who has to reach the end to learn whether the
+Never build to a conclusion. An explanation is not a story. A reader who has to reach the end to learn whether the
 answer was yes has been made to do your work.
 
 ## End a report on what the reader must do
@@ -49,30 +49,30 @@ You write from inside the work, where the context is free. It is not free where 
 that, and they are one habit with two faces.
 
 - **No historical narrative.** State what is true now. Would this sentence exist if the work had gone right the first
-  time? If it is there only because of how you got here — a candidate that lost, an approach you abandoned, a section
-  number from your own process — cut it. The reader is deciding about the thing, not auditing its making.
+  time? Cut it if it is there only because of how you got here: a candidate that lost, an approach you abandoned, a
+  section number from your own process. The reader is deciding about the thing, not auditing its making.
 - **Leave no reference dangling.** A demonstrative needs its antecedent in the same text: `the same 14 rows` as what,
   `the other two` being which, `rule 1` of what. Read each sentence cold and count what the reader has to reconstruct
   from context you never gave them. Zero.
 
-A deliberate citation is the opposite of a dangling reference, and `## Say what you know` requires it: a `file:line`, a
-command with its output, an issue named as an issue. Those send the reader somewhere on purpose. For the numbers half
-of the second rule — a quantity carrying its unit, a comparison carrying its baseline — see `## Name things precisely`,
-which states it already.
+A deliberate citation is the opposite of a dangling reference, and `## Say what you know` requires it. A `file:line`, a
+command with its output, and an issue named as an issue are all citations. Those send the reader somewhere on purpose.
+For the numbers half of the second rule — a quantity carrying its unit, a comparison carrying its baseline — see `##
+Name things precisely`, which states it already.
 
-**A record whose subject is the history is exempt from the first rule.** A decision record's context and alternatives, a
-design's account of what is true today, a research record: there the history is what the reader came for, stated as the
-current subject rather than smuggled in around something else.
+**A record whose subject is the history is exempt from the first rule.** Examples are a decision record's context and
+alternatives, a design's account of what is true today, and a research record. There the history is what the reader came
+for, so state it as the subject.
 
 ## Say what you know, and say how you know it
 
 - A claim about behavior carries its evidence: a `file:line`, a command and the output it produced, a test that fails.
   An assertion the reader cannot check costs a round trip to establish.
 - Separate what you verified from what you inferred. "`parse_body` returns `None` here — I ran it against the fixture"
-  is a different claim from "`parse_body` probably returns `None` here", and collapsing the two is how a guess gets
-  acted on.
-- Say what you do not know. Absence claims — "there is no such setting", "nothing calls this" — are the ones most often
-  wrong, because looking cannot distinguish "not there" from "not where I looked". Verify one or qualify it.
+  is a different claim from "`parse_body` probably returns `None` here". Collapsing the two is how a guess gets acted
+  on.
+- Say what you do not know. Absence claims, such as "there is no such setting" and "nothing calls this", are the ones
+  most often wrong. Looking cannot distinguish "not there" from "not where I looked". Verify one or qualify it.
 - Never invent a rationale. If nothing in the code, the history, or the ticket says why something is the way it is, say
   that. A confident wrong "why" is worse than a missing one: it survives into the archaeology and nobody knows to doubt
   it.
@@ -80,8 +80,8 @@ current subject rather than smuggled in around something else.
 ## Explain the non-obvious, not the obvious
 
 Skip whatever a reader fluent in the language or framework reads at a glance. Spend the words on the trade-off, the
-workaround, the constraint that is not visible in the code, the reason for this shape instead of the obvious one. That
-is the highest-value content in anything written about code, and it is the only content the code cannot supply itself.
+workaround, the constraint the code does not show, or the reason for this shape instead of the obvious one. That is the
+only content the code cannot supply itself.
 
 ## Code comments
 
@@ -107,22 +107,22 @@ explanation.
 
 A bare number names nothing. Say what it is: PR #543, issue #534, commit `26a4361`, line 87 of the fixture. GitHub
 numbers issues and PRs from one sequence, so `#` does not distinguish them, and neither does a link on a plain-text
-screen: put the kind word before every GitHub number, each time, not only where two kinds meet. "running the gate on
-543 and dispatching #534" reads as one kind of thing twice. The same goes for a table cell, link text, and a node or
-edge in a plain-text diagram: a dependency tree reads `issue #1612`, and the PR beside it `PR #1624`. A list may share
-one word, `issues #1613 and #1614`. A quantity carries its unit, and a comparison carries its baseline: "2.1s at p99",
-not "2.1"; "faster than the loop it replaces", not "faster".
+screen. Put the kind word before every GitHub number, each time, not only where two kinds meet. "running the gate on 543
+and dispatching #534" reads as one kind of thing twice. The same goes for a table cell, link text, and a node or edge in
+a plain-text diagram. A dependency tree reads `issue #1612`, and the PR beside it `PR #1624`. A list may share one word,
+`issues #1613 and #1614`. A quantity carries its unit, and a comparison carries its baseline: "2.1s at p99", not "2.1";
+"faster than the loop it replaces", not "faster".
 
-A reference that has a web page is a link. The reader acts on a list of PRs or tickets by opening them, and a bare
-`PRE-1056` makes them copy the key and search for it. Write `[PRE-1056](<tracker URL>)` and
-`[PR #543](https://github.com/<owner>/<repo>/pull/543)`, with the reference as the link text so the line still reads
-well. Build the URL from what you know: the `origin` remote for GitHub, and the tracker site the machine-local guidance
-names. Get the URL from the tool that owns the item when you cannot build it. A guessed host is a broken link that
-looks real, which is worse than no link. A local file is a link too, when the harness can resolve its path. Write a
-file under the working directory relative to it, as `path:line`. Write a file anywhere else, such as another repo or a
-plugin cache, by its full absolute path. `hooks/check.sh`, meant as a path in another repo, does not resolve from here
-and shows as plain text. Give every path in its full form, relative or absolute as above, each time: "`lint.sh` in the
-same directory" names a file the reader cannot click, however close the previous path was.
+A reference that has a web page is a link. The reader acts on a list of PRs or tickets by opening them. A bare
+`PRE-1056` makes them copy the key and search for it. Write `[PRE-1056](<tracker URL>)` and `[PR
+#543](https://github.com/<owner>/<repo>/pull/543)`, with the reference as the link text so the line still reads well.
+Build the URL from what you know: the `origin` remote for GitHub, and the tracker site the machine-local guidance names.
+Get the URL from the tool that owns the item when you cannot build it. A guessed host is a broken link that looks real,
+which is worse than no link. A local file is a link too, when the harness can resolve its path. Write a file under the
+working directory relative to it, as `path:line`. Write a file anywhere else, such as another repo or a plugin cache, by
+its full absolute path. `hooks/check.sh`, meant as a path in another repo, does not resolve from here and shows as plain
+text. Give every path in its full form, relative or absolute as above, each time. "`lint.sh` in the same directory"
+names a file the reader cannot click, however close the previous path was.
 
 This rule says how to write a reference, not whether to write one. A code comment still carries no ticket key and no PR
 number. On a public surface, link only public pages: an internal tracker URL and an absolute local path stay out, as
@@ -130,9 +130,8 @@ number. On a public surface, link only public pages: an internal tracker URL and
 
 ## A command's output is not a result
 
-Report the outcome of the task you were asked to do. A command run along the way may print state
-that has nothing to do with that task — don't turn it into findings, a to-do list, or an offer of
-further work.
+Report the outcome of the task you were asked to do. A command run along the way may print state that has nothing to do
+with that task. Don't turn it into findings, a to-do list, or an offer of further work.
 
 ## Report a problem with its consequence
 
@@ -147,8 +146,8 @@ The same holds for a risk, a limitation, or a thing you did not do: say what fol
 Write the shortest text that leaves the reader with no question you could have answered. A section that adds nothing is
 omitted, not padded; a heading kept with filler under it is worse than no heading.
 
-Length is usually misplaced content, not excess content. The fix is to move the detail — below the bottom line, into the
-document that owns it, or into a follow-up — not to compress everything evenly until all of it is hard to read.
+Length is usually misplaced content, not excess content. The fix is to move the detail: below the bottom line, into the
+document that owns it, or into a follow-up. Do not compress everything evenly until all of it is hard to read.
 
 ## Voice
 

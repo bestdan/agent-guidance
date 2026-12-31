@@ -5,10 +5,10 @@ description: Conventions for deciding whether a test is worth writing, and for p
 
 # testing
 
-Loads the file that governs tests: what makes one worth writing, what it may
-and may not assert, what it costs to run, and when deleting one is the right
-change. It is loaded when a test is about to be written, changed or reviewed,
-not at session start, because most sessions never write a test.
+Loads the file that governs tests. The file says what makes one worth writing,
+what it may and may not assert, what it costs to run, and when to delete one. It
+is loaded when a test is about to be written, changed or reviewed, not at
+session start. Most sessions never write a test.
 
 Read `${CLAUDE_PLUGIN_ROOT}/testing.md` before writing, editing or reviewing
 the first test. When writing a test, do not read `writing_about_code.md`: the

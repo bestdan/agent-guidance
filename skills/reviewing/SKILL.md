@@ -28,10 +28,10 @@ Do not read `authoring_pull_requests.md`. It states the same conventions as
 things to do, for the `agent-guidance:authoring` skill; `reviewing.md` already
 carries the checkable form of each one.
 
-`reviewing.md` is written for a reviewer that may have nothing but the text
-and the diff. A reviewer that can read the repo still checks the repo's own
-documented conventions first, per the `## Precedence` section in
-`portable.md`, and marks what it cannot verify `UNVERIFIED`.
+`reviewing.md` is written for a reviewer that may have nothing but the text and
+the diff. A reviewer that can read the repo still checks the repo's own
+documented conventions first, per the `## Precedence` section in `portable.md`.
+It marks what it cannot verify `UNVERIFIED`.
 
 `${CLAUDE_PLUGIN_ROOT}` is the plugin's installed directory. Under
 `--plugin-dir` it is the checkout itself; the two files sit at its root either

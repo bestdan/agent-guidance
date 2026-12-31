@@ -5,13 +5,12 @@ description: Explains why a release of this plugin may not have reached the sess
 
 # plugin-delivery
 
-A release of this plugin does not reach a machine on its own, and when it fails
-to, nothing says so. This skill is the account of why, how to tell, and what a
-person has to do by hand.
+A release of this plugin does not reach a machine on its own, and nothing
+reports the failure. This skill says why, how to tell, and what a person has to
+do by hand.
 
 Measured 2026-09-09 and 2026-09-10 against Claude Code 2.1.267–2.1.268. It
-describes a third-party harness, so re-check before trusting it rather than
-taking those dates as permanent.
+describes a third-party harness, so re-check before trusting it.
 
 ## The two-step model
 
@@ -25,10 +24,10 @@ Auto-update on a marketplace is documented to do both — "refreshes the
 marketplace data **and** updates installed plugins to their latest versions on
 disk". Only the first half happens.
 
-Measured: three marketplaces refreshed inside one three-second pass, and neither
-`agent-guidance` (a new commit waiting in its clone) nor `workflow-skills` (a new
-semver waiting) was installed. `installed_plugins.json` keeps the old
-`installPath`, silently.
+In the measured run, three marketplaces refreshed inside one three-second pass.
+`agent-guidance` had a new commit waiting in its clone and `workflow-skills` had
+a new semver waiting. Neither was installed. `installed_plugins.json` keeps the
+old `installPath`, silently.
 
 So step 2 is manual:
 
@@ -45,29 +44,28 @@ basename "$CLAUDE_PLUGIN_ROOT"                                    # what is inst
 gh api repos/bestdan/agent-guidance/commits/main --jq '.sha[:12]' # what shipped
 ```
 
-`$CLAUDE_PLUGIN_ROOT`, not a repository path: this has to answer in a session
-that has the plugin and no checkout of anything, which is the case that matters
-most. **It is set in the contexts the plugin itself provides — its hooks, and
-commands a skill declares — not in an ordinary shell.** Run that line in a plain
-terminal, or through a session's generic shell tool, and it expands to nothing:
-`basename ""` prints an empty line, which reads as "no answer" rather than
+Use `$CLAUDE_PLUGIN_ROOT`, not a repository path. The command has to answer in a
+session that has the plugin and no checkout of anything, which is the case that
+matters most. **It is set in the contexts the plugin itself provides — its
+hooks, and commands a skill declares — not in an ordinary shell.** In a plain
+terminal, or through a session's generic shell tool, it expands to nothing.
+`basename ""` then prints an empty line, which reads as "no answer" rather than
 "wrong place to ask". An empty result means use one of the two routes below, not
 that the copy is missing. Where a machine sets `AGENT_GUIDANCE_DIR`, it names
 the same directory from anywhere.
 
-`basename`, not `git log`: **the installed copy is an export, not a clone.** It
-has no `.git`, so every git command against it fails. Its directory name is the
-short commit — 12 characters today — which is the same fact the provenance block
-relies on.
+Use `basename`, not `git log`. **The installed copy is an export, not a clone.**
+It has no `.git`, so every git command against it fails. Its directory name is
+the short commit — 12 characters today — which is the same fact the provenance
+block relies on.
 
 **Do not read the basename's shape as a verdict about which copy you have.** The
 hook does not. `inject.sh` calls it a working checkout when the directory holds
-a `.git` at all (a file or a directory — a linked worktree has the former),
+a `.git` at all, whether a directory or the file a linked worktree has. It
 matches `[0-9a-f]{7,40}` for the commit case, and calls anything else a
 `version`. So a non-hex basename means an install whose directory is named
-something other than a commit — **not** a `--plugin-dir` checkout. The
-provenance block is the source of truth for which shape you are in, and it says
-so in words rather than leaving it to be inferred from a directory name.
+something other than a commit, **not** a `--plugin-dir` checkout. The provenance
+block says in words which kind of copy you have, and it is the source of truth.
 
 A local Claude session has a more direct route — `claude plugin list` reports
 `Version: <commit>`. **Prefer the provenance block when the two disagree.** The
@@ -101,25 +99,24 @@ anything.
 
 **Do not pad that list** with
 [#44276](https://github.com/anthropics/claude-code/issues/44276) or
-[#49410](https://github.com/anthropics/claude-code/issues/49410). Both were read
-in full and both describe the _clone_ failing to advance — "never runs
-`git pull`", "git fetch runs, but the working tree is never updated". That is
-step 1 with the same smell, not step 2.
+[#49410](https://github.com/anthropics/claude-code/issues/49410). Both describe
+the _clone_ failing to advance: "never runs `git pull`", "git fetch runs, but
+the working tree is never updated". That is a step 1 failure, not step 2.
 
 ## This plugin is the worst-affected kind — and this skill is the exception
 
 [#52218](https://github.com/anthropics/claude-code/issues/52218) reports that
-auto-update hot-loads newer **skills and commands** into the running process
-while leaving `installed_plugins.json` untouched, so bundled **hooks** stay
-pinned to the stale `installPath`.
+auto-update hot-loads newer **skills and commands** into the running process. It
+leaves `installed_plugins.json` untouched, so bundled **hooks** stay pinned to
+the stale `installPath`.
 
 The payload — `portable.md` and `portable-claude.md` — reaches a session through
-a `SessionStart` hook, so it gets none of that partial benefit. It genuinely runs
-the old file.
+a `SessionStart` hook, so it gets none of that partial benefit. It runs the old
+file.
 
 **This skill is on the other side of that line, so the two can skew.** A session
 can be reading a current copy of this page while running stale guidance, or the
-reverse. Neither is a contradiction to resolve — check the provenance block for
+reverse. Neither is a contradiction to resolve. Check the provenance block for
 what the _guidance_ is, and do not infer the payload's age from this file's
 contents.
 
@@ -150,7 +147,7 @@ auto-bumping semver, had `2.45.1` waiting in its refreshed clone, and stalled at
 
 A cloud session cannot be refreshed from inside at all. The environment's setup
 script runs `claude plugin marketplace add` and `claude plugin install` at
-environment **build**; on a later run it logs `Setup script cached from previous
+environment **build**. On a later run it logs `Setup script cached from previous
 run` and is skipped entirely, so the installed copy is frozen. A mid-session
 install does not register with the running agent.
 
@@ -162,14 +159,13 @@ Two things not to try. Editing the setup script does not help when the script is
 what is being skipped. And a `SessionStart` hook cannot bootstrap the plugin that
 would carry it.
 
-**The setup script tracks the default branch; it does not pin a version.** That
-follows the repo's existing stance that the commit is the version — see
-[Versioning](https://github.com/bestdan/agent-guidance#versioning) — so a rebuild
-always installs current guidance and there is no pin to remember to move. The
-cost is accepted deliberately: a bad guidance push reaches cloud sessions at the
-next rebuild with nothing standing between. That is the same exposure every local
-machine already has, and pinning would trade it for a staleness that is harder to
-see, since a stale pin looks exactly like a working install.
+**The setup script tracks the default branch; it does not pin a version.** In
+this repo [the commit is the version](https://github.com/bestdan/agent-guidance#versioning), so a rebuild
+always installs current guidance and there is no pin to move. The cost is
+accepted deliberately: a bad guidance push reaches cloud sessions at the next
+rebuild with nothing standing between. Every local machine already has the same
+exposure. Pinning would trade it for a staleness that is harder to see, since a
+stale pin looks exactly like a working install.
 
 Cheapest re-check: the one-shot routine `trig_01LGDdze7Z6xT8PjZ7sbdPYa`
 ("agent-guidance delivery check") — a claude.ai Routine, disabled with no

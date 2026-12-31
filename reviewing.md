@@ -13,8 +13,8 @@ extra reading, never the rule itself.
   in documentation and instruction files as much as in code: wrong prose
   changes behaviour.
 - **Project conventions.** The change follows the patterns the repo documents,
-  not only the ones visible in the diff. A reviewer that can read the repo
-  finds those docs on its own: `README`, `CONTRIBUTING`, `AGENTS.md` or
+  not only the ones visible in the diff. A reviewer that can read the repo finds
+  those docs on its own. Look at `README`, `CONTRIBUTING`, `AGENTS.md` or
   `CLAUDE.md`, a `dev_docs/` directory, and the code next to the change. A
   reviewer that cannot read the repo checks against the text it has, and marks
   the rest `UNVERIFIED`. A second convention where one exists is a finding.
@@ -24,10 +24,10 @@ extra reading, never the rule itself.
   What makes an added test worth keeping is [`testing.md`](testing.md).
 - **Security and performance** where the change touches them.
 - **Insider prose**, in any text the change adds: prose written from inside the
-  work for a reader who was not there. The two shapes and the exemption are the
-  `## Don't write insider prose` section of
-  [`writing_about_code.md`](writing_about_code.md), which this file does not
-  restate — a reviewer reads that file first either way.
+  work for a reader who was not there. The `## Don't write insider prose`
+  section of [`writing_about_code.md`](writing_about_code.md) gives the two
+  shapes and the exemption. A reviewer reads that file first, so this one does
+  not restate them.
 
 Skip pure formatting and issues that pre-date the diff.
 
@@ -45,11 +45,11 @@ finding like any other. Check, when they are in front of you:
 - **Body** matches the diff. Every claim about what the change does is visible
   in the diff; intended, dropped, or follow-up work is not described as done.
   Context, links, and verification are the exception.
-- **Body**, where no repo template or documented body convention says
-  otherwise, opens with the problem it solves or the capability it adds, and
-  the approach; it fits on one screen without scrolling, and
-  carries no line counts, no per-file bullets, no walkthrough of the diff, and
-  no "tests pass".
+- **Body**, where no repo template or documented body convention says otherwise,
+  meets all of these checks. It opens with the problem it solves or the
+  capability it adds, and the approach. It fits on one screen without scrolling.
+  It carries no line counts, no per-file bullets, no walkthrough of the diff,
+  and no "tests pass".
 - **Commit subjects** use the same type-and-scope grammar, without the ticket
   key — that suffix is the PR title's alone. A commit body says why, not
   what.
