@@ -259,10 +259,10 @@ advises can afford a missed finding
 **A mechanical trigger stated in prose is wider than the thing it names.**
 `[A-Z][A-Z0-9]*-\d+` is how `portable.md` describes a tracker key, and read
 literally it is also `UTF-8`, `SHA-256`, `RFC-7231` and `Q1-2026`. The check in
-`hooks/prose-context.sh` narrows it to letters only, two at minimum, and skips a
-list of prefixes that name a standard rather than a tracker. That list is a
-snapshot and will go stale. It goes stale toward silence, as the `gh` guard's
-shorthand table does. Exclude prose formats by extension too: a decision record
+`hooks/prose-context.sh` narrows the prefix to letters only, two at minimum. It
+also skips a list of prefixes that name a standard rather than a tracker. That
+list is a snapshot and will go stale. It goes stale toward silence, as the `gh`
+guard's shorthand table does. Exclude prose formats by extension too: a decision record
 cites a key as a matter of course, and markdown gives every heading a bare `#`.
 
 ## Where a rule lives, and where its enforcement lives
@@ -407,9 +407,9 @@ Each caller workflow needed `permissions: contents: write, pull-requests:
 write`. It also needed the repo or org setting "Allow GitHub Actions to create
 and approve pull requests". That setting is off by default and cannot be set
 from a workflow file. When it is missed, the scheduled job produces no PR and no
-signal. On work repos the org controls both gates. A committed
-`copilot-instructions.md` also changes how Copilot reviews everyone's PRs in a
-shared repo, which is a team decision.
+signal. On work repos, the org controls both the permission and the setting. A
+committed `copilot-instructions.md` also changes how Copilot reviews everyone's
+PRs in a shared repo, which is a team decision.
 
 `reviewing.md` carries the rule that a per-repo pattern map would have served:
 check the change against the patterns the repo documents. The research on what
